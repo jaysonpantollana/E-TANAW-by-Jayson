@@ -21,13 +21,15 @@ export const $$ = <T extends HTMLElement = HTMLElement>(selector: string) => [
 ];
 export const cssVar = (name: string, fallback = "") =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+const ENT: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
 export const escapeHtml = (value: string | number) =>
-  String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+  String(value).replace(/[&<>"']/g, (c) => ENT[c]);
 export const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 export function toast(msg: string, type = "info") {
   const t = document.createElement("div");
@@ -38,10 +40,7 @@ export function toast(msg: string, type = "info") {
 }
 export async function api<T>(url: string, opt?: RequestInit): Promise<T> {
   const r = await fetch(url, { cache: "no-store", ...opt });
-  let j = null;
-  try {
-    j = await r.json();
-  } catch {}
+  const j = await r.json().catch(() => null);
   if (!r.ok) throw new Error(j?.detail || `${r.status} ${r.statusText}`);
   return j;
 }

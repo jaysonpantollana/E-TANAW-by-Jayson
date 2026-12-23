@@ -67,9 +67,7 @@ function renderMarketOut() {
     bePrice = b.fixed / Math.max(1, b.totalKg) + b.varKg,
     avgP = e.rev / Math.max(1, b.totalKg);
   const tc = (s: boolean) =>
-      s
-        ? "background:color-mix(in srgb, var(--accent) 16%, var(--surface))"
-        : "background:color-mix(in srgb, var(--danger) 14%, var(--surface))",
+      `background:color-mix(in srgb, var(--${s ? "accent" : "danger"}) ${s ? 16 : 14}%, var(--surface))`,
     ranks = S.places
       .map((p, i) => ({ p, i, net: avgP - (p.km * 1.3 * m.rate) / 1000 }))
       .sort((a, c) => c.net - a.net);
@@ -116,7 +114,7 @@ function renderMarketOut() {
     const t = arr.reduce((a, v) => a + v, 0) || 1;
     return `<div class="stack">${arr.map((v, i) => `<i style="width:${(v / t) * 100}%;background:${cols[i]}" title="${fmt((v / t) * 100)}%"></i>`).join("")}</div>`;
   };
-  const bm = { cost: 94927, kg: 41604, price: 10.89, net: 358143 },
+  const bm = { cost: 94927, net: 358143 },
     ypha = b.totalKg / 1000 / b.area;
   const chk = [
     [

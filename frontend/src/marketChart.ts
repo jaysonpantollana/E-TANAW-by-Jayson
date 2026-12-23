@@ -1,7 +1,7 @@
 import { $, escapeHtml } from "./dom";
 
-// The legend doubles as a filter: exactly one series is drawn as candles at a
-// time. The key lets a fresh set of series reset the choice to the first one.
+// The legend doubles as a filter: exactly one series is active at a time. The
+// key lets a fresh set of series reset the choice to the first one.
 let activeSeries = 0;
 let activeSeriesKey = "";
 
@@ -69,8 +69,7 @@ export function renderChart(
   const prices = monthly
     ? active.points.map((p) => p.price)
     : series.flatMap((s) => s.points.map((p) => p.price));
-  const min = prices.reduce((a, b) => Math.min(a, b));
-  const max = prices.reduce((a, b) => Math.max(a, b));
+  const [min, max] = [Math.min(...prices), Math.max(...prices)];
   // Round ticks to familiar steps without rounding the underlying observations.
   const span = max - min || Math.max(0.04, min * 0.1);
   const scale = 10 ** Math.floor(Math.log10(span / 4));
@@ -160,45 +159,13 @@ export function renderChart(
     })
     .join("");
   const legend = series
-    .map((s, i) =>
-      series.length > 1
-        ? `<li><button type="button" class="desk-filter" data-series="${i}" aria-pressed="${i === activeSeries}"><svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(s.styleIndex)}"/></svg>${escapeHtml(seriesName(s))}</button></li>`
-        : `<li><svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(s.styleIndex)}"/></svg>${escapeHtml(seriesName(s))}</li>`,
-    )
-    .join("");
-
-  // Each report is one candle whose open is the previous print and whose close
-  // is this one. Exactly one series is drawn as candles at a time, picked from
-  // the legend. The comparison lines stay in the DOM for keyboard and
-  // screen-reader users even when candle mode hides them visually.
-  const candleData =
-    active.points.length > 1
-      ? active.points.slice(1).map((point, i) => ({
-          date: point.date,
-          open: active.points[i].price,
-          close: point.price,
-        }))
-      : [];
-  const slot = dates.length > 1 ? (W - L - R) / (dates.length - 1) : 24;
-  const body = Math.max(3, Math.min(10, slot * 0.5));
-  const rx = Math.min(3, body / 2);
-  const candles = `<g class="desk-candles">${candleData
-    .map((c) => {
-      const top = Math.min(y(c.open), y(c.close));
-      const height = Math.max(6, Math.abs(y(c.close) - y(c.open)));
-      return `<g class="desk-candle ${c.close >= c.open ? "up" : "down"}"><rect x="${x(c.date) - body / 2}" y="${top}" width="${body}" height="${height}" rx="${rx}"/></g>`;
+    .map((s, i) => {
+      const swatch = `<svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(s.styleIndex)}"/></svg>`;
+      return series.length > 1
+        ? `<li><button type="button" class="desk-filter" data-series="${i}" aria-pressed="${i === activeSeries}">${swatch}${escapeHtml(seriesName(s))}</button></li>`
+        : `<li>${swatch}${escapeHtml(seriesName(s))}</li>`;
     })
-    .join("")}</g>`;
-  target.classList.toggle("is-candles", candleData.length > 0);
-
-  // The latest candle's figures, printed above the plot like a terminal header.
-  const latest = candleData.at(-1);
-  const high = latest ? Math.max(latest.open, latest.close) : 0;
-  const low = latest ? Math.min(latest.open, latest.close) : 0;
-  const changePct = latest && latest.open ? ((latest.close - latest.open) / latest.open) * 100 : 0;
-  const ohlc = latest
-    ? `<div class="desk-ohlc"><b>${escapeHtml(seriesName(active))}</b><span>${escapeHtml(dateLabel(latest.date, monthly))}</span><dl><dt>O</dt><dd>${escapeHtml(money.format(latest.open))}</dd><dt>H</dt><dd>${escapeHtml(money.format(high))}</dd><dt>L</dt><dd>${escapeHtml(money.format(low))}</dd><dt>C</dt><dd>${escapeHtml(money.format(latest.close))}</dd></dl><strong class="${latest.close >= latest.open ? "up" : "down"}">${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%</strong></div>`
-    : "";
+    .join("");
 
   // A price tag pinned to the current print on the right scale, kept inside
   // the plot and away from the tick label at its own height.
@@ -207,8 +174,8 @@ export function renderChart(
 
   const hadFocus = document.activeElement === target.querySelector("svg");
   const previousDate = hadFocus ? target.querySelector("svg")?.dataset.date : null;
-  target.innerHTML = `${ohlc}<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(label)}. Use arrow keys to read each report." tabindex="0">
-      <g aria-hidden="true"><g class="desk-grid">${grid}</g>${axisDates}<line class="desk-axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${area}${lines}${candles}${lastLine}${lastTag}</g>
+  target.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(label)}. Use arrow keys to read each report." tabindex="0">
+      <g aria-hidden="true"><g class="desk-grid">${grid}</g>${axisDates}<line class="desk-axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${area}${lines}${lastLine}${lastTag}</g>
       <g class="desk-cursor" hidden><line y1="${T}" y2="${H - B}"/><g class="desk-dots"></g></g>
     </svg><div class="desk-tip" hidden aria-hidden="true"></div><p id="deskReadout" class="desk-sr" aria-live="polite"></p><ul class="desk-legend">${legend}</ul>`;
   const svg = target.querySelector("svg")!;
@@ -261,19 +228,14 @@ export function renderChart(
         )
         .join("");
     tip.hidden = false;
-    const candle = candleData.find((c) => c.date === date);
-    readout.textContent =
-      `${dateLabel(date, monthly)}: ${rows
-        .map(({ s, point }) => `${seriesName(s)} ${money.format(point!.price)}`)
-        .join(", ")}` +
-      (candle
-        ? ` O ${money.format(candle.open)} H ${money.format(Math.max(candle.open, candle.close))} L ${money.format(Math.min(candle.open, candle.close))} C ${money.format(candle.close)}`
-        : "");
+    readout.textContent = `${dateLabel(date, monthly)}: ${rows
+      .map(({ s, point }) => `${seriesName(s)} ${money.format(point!.price)}`)
+      .join(", ")}`;
     const box = tip.parentElement!.clientWidth;
     const half = tip.offsetWidth / 2 + 6;
     const at = box <= half * 2 ? box / 2 : Math.min(Math.max((px / W) * box, half), box - half);
     tip.style.left = `${at}px`;
-    // Anchor the tooltip to the plot, not the pane, so it never covers the OHLC header.
+    // Anchor the tooltip to the plot, not the pane.
     tip.style.top = `${svg.getBoundingClientRect().top - target.getBoundingClientRect().top + 8}px`;
   }
   if (hadFocus) {

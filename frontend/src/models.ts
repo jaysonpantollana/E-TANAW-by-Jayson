@@ -8,7 +8,6 @@ export interface Field {
   radius: number;
   buildings: number;
   trees: number;
-  plants: number;
 }
 export interface Job {
   status: "running" | "done" | "error";
@@ -71,14 +70,13 @@ interface Registry {
   cls: Uint8Array;
   w: Float32Array;
   vol: Float32Array;
-  n: number;
 }
 interface Stats {
   avg: number;
   c: number[];
   kg: number[];
   n: number;
-  zones: { h: number; n: number; a: number; kg: number }[];
+  zones: { h: number; a: number; kg: number }[];
 }
 interface State {
   fields: Field[];
@@ -333,7 +331,7 @@ function buildRegistry() {
     vol[i] = wt / 0.85;
     cls[i] = wt >= 0.85 * tgt && h >= 0.7 ? 0 : wt >= 0.7 * tgt ? 1 : wt >= 0.5 * tgt ? 2 : 3;
   }
-  S.reg = { cls, w, vol, n };
+  S.reg = { cls, w, vol };
   d.cls = cls;
   computeStats();
   refresh();
@@ -362,7 +360,7 @@ function computeStats() {
     c,
     kg,
     n,
-    zones: z.map((o) => ({ h: o.n ? o.h / o.n : 0, n: o.n, a: o.n ? (o.a / o.n) * 100 : 0, kg: o.kg })),
+    zones: z.map((o) => ({ h: o.n ? o.h / o.n : 0, a: o.n ? (o.a / o.n) * 100 : 0, kg: o.kg })),
   };
 }
 // ---- market & ROI ----
@@ -377,15 +375,12 @@ function econBase() {
     totalKg = kg.reduce((a, b) => a + b, 0),
     out = m.outlet === "farm" ? null : S.places[+m.outlet],
     dist = out ? out.km * 1.3 : 0;
-  const lines: Record<string, number> = {
-    ...m.costs,
-    "Planting material (suckers)": area * m.density * m.matUnit,
-  };
+  const lines: Record<string, number> = { "Planting material (suckers)": area * m.density * m.matUnit };
   for (const [key, v] of Object.entries(m.costs)) lines[key] = v * area;
   const fixed = Object.values(lines).reduce((a, b) => a + b, 0),
     varKg = m.harvestKg + (dist * m.rate) / 1000,
     cycle = Math.max(6, S.model && S.model.harv > 0 ? S.model.harv / 30.4 : 14);
-  return { area, plants, kg, totalKg, lines, fixed, varKg, dist, out, cycle, price: m.price };
+  return { area, plants, kg, totalKg, lines, fixed, varKg, out, cycle, price: m.price };
 }
 const econ = (b: ReturnType<typeof econBase>, pm = 1, ym = 1) => {
   const rev = b.kg.reduce((a, v, i) => a + v * ym * b.price[i] * pm, 0),
@@ -395,7 +390,6 @@ const econ = (b: ReturnType<typeof econBase>, pm = 1, ym = 1) => {
 export {
   S,
   DEF,
-  DAY,
   ZN,
   iso,
   fmt,

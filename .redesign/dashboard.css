@@ -64,15 +64,9 @@
 /* ------------------------------------------------------------- KPI band */
 
 #dashboard .kpis {
-  display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: var(--gap);
-  align-items: stretch;
 }
 #dashboard .kpis > .kpi {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   gap: 0.55rem;
   min-width: 0;
   padding: 1.1rem 1.2rem;
@@ -158,10 +152,7 @@
 /* ------------------------------------------------------- field map band */
 
 #dashboard .grid2 {
-  display: grid;
   grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  gap: var(--gap);
-  align-items: stretch;
 }
 
 /* the map is a window: title over a canvas bled to the card's lower edge */
@@ -203,10 +194,7 @@
 /* ------------------------------------------------------ plan band + lists */
 
 #dashboard .grid2e {
-  display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: var(--gap);
-  align-items: stretch;
 }
 #dashboard .grid2e > .card {
   min-width: 0;
@@ -351,9 +339,7 @@
   padding: 1.05rem 1.15rem 1.15rem;
 }
 #dashboard .wx {
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr));
-  gap: 0.5rem;
 }
 #dashboard .wx > div {
   display: flex;
@@ -363,8 +349,6 @@
   padding: 0.7rem 0.5rem;
   border-radius: 0.8rem;
   border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
-  background: var(--bg);
-  text-align: center;
 }
 #dashboard .wx br {
   display: none;

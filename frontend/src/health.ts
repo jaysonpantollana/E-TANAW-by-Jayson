@@ -29,8 +29,7 @@ function pmIndex() {
     (PM.idx.get(k) || PM.idx.set(k, []).get(k))!.push(i);
   }
 }
-const HC = Array.from({ length: 21 }, (_, i) => `hsl(${i * 6},75%,48%)`),
-  hcol = (h: number) => HC[Math.round(clamp(h) * 20)];
+const hcol = (h: number) => `hsl(${Math.round(clamp(h) * 120)}, 75%, 48%)`;
 const ndcol = (v: number) => `hsl(${Math.round(clamp((v - 0.2) / 0.65) * 110)},70%,42%)`;
 function pmFit() {
   const cv = $("cvHealth");

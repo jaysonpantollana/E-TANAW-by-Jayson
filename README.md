@@ -29,9 +29,9 @@ For hot reload, keep FastAPI running and run `npm.cmd --prefix frontend run dev`
 
 ## Pineapple prices and news
 
-1. Follow **Run locally** above. For an existing checkout, update the virtual environment with `.venv\Scripts\python -m pip install -r backend/requirements-web.txt`. The feeds use `httpx`, `pypdf`, `defusedxml` and `filelock`. There are no extra npm packages or scheduled jobs, and API keys are optional (see below).
+1. Follow **Run locally** above, updating the virtual environment there for an existing checkout. The feeds use `httpx`, `pypdf`, `defusedxml` and `filelock`. There are no extra npm packages or scheduled jobs, and API keys are optional (see below).
 2. Allow outbound HTTPS to `www.da.gov.ph` and `news.google.com`. Give the server write access to `.market-cache` in the repository root, or set `PINETWIN_MARKET_CACHE` to a private persistent directory before starting FastAPI. Workers should share one directory with file locking and atomic rename support. Independent replicas with separate disks each refresh separately.
-3. Run `npm.cmd --prefix frontend run build` and restart FastAPI after updating the code. Visit [Market & ROI](http://127.0.0.1:8000/#market). You can read the price and headlines without a field. Only the calculator uses your selected field and farm-gate assumptions.
+3. Rebuild the frontend and restart FastAPI as described in **Run locally**, then visit [Market & ROI](http://127.0.0.1:8000/#market). You can read the price and headlines without a field. Only the calculator uses your selected field and farm-gate assumptions.
 4. To check responses directly, open [pineapple-price](http://127.0.0.1:8000/api/pineapple-price), [pineapple-news](http://127.0.0.1:8000/api/pineapple-news), [pineapple-history](http://127.0.0.1:8000/api/pineapple-history) and [market sources](http://127.0.0.1:8000/api/market/sources). To warm the cache after installation, request the first two URLs once.
 
 The price endpoint discovers the latest Daily Price Index PDF on the [DA price monitoring page](https://www.da.gov.ph/price-monitoring/). It returns `commodity`, `currency`, `unit`, `lastUpdated` and `prices`. The ISO date is the DA report date in the Philippines. Each entry has a region, a numeric retail price per kilogram and a variety, which is null when unspecified. Coverage follows the report, typically NCR. PineTwin does not estimate missing regions or convert per-piece prices. When an earlier report for the same region and variety is available, `previous` contains its price and date.
@@ -59,4 +59,4 @@ npm.cmd test
 
 Tests use the two original field folders, including real plant data and GLBs. They intercept provider calls and storage mutations. The fixture report checks health, yield, profit and ROI against the original model. To check touch navigation and layout in WebKit, install it with `npx.cmd playwright install webkit` and run `npx.cmd playwright test --browser=webkit -g "touch shortcuts|all seven routes"`.
 
-The [design notes](DESIGN.md) describe the interface, color checks and image prompts.
+The [design notes](DESIGN.md) describe the interface and color checks.

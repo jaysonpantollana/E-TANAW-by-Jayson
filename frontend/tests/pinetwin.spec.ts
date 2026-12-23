@@ -429,24 +429,21 @@ function intersects(a: Rect, b: Rect) {
   );
 }
 
+const rgb = (c: string) =>
+  (/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(c) ?? []).slice(1).map(Number);
+
 function isLeafGreen(color: string) {
-  const match = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(color);
-  if (!match) return false;
-  const [r, g, b] = match.slice(1).map(Number);
+  const [r, g, b] = rgb(color);
   return g > 90 && g > r + 30 && g > b + 20;
 }
 
 function isGold(color: string) {
-  const match = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(color);
-  if (!match) return false;
-  const [r, g, b] = match.slice(1).map(Number);
+  const [r, g, b] = rgb(color);
   return r > 180 && g > 120 && b < 110 && r > b + 100;
 }
 
 function isRed(color: string) {
-  const match = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(color);
-  if (!match) return false;
-  const [r, g, b] = match.slice(1).map(Number);
+  const [r, g, b] = rgb(color);
   return r > 120 && r > g + 50 && r > b + 50;
 }
 

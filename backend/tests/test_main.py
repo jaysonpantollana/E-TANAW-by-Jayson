@@ -13,17 +13,10 @@ from backend import main
 class AdminGuard(TestCase):
     def setUp(self):
         self.client = TestClient(main.app)
-        self.tmp = TemporaryDirectory()
+        self.tmp = self.enterContext(TemporaryDirectory())
         self.fields = Path(self.tmp.name)
-        self._fields = patch.object(main, "FIELDS", self.fields)
-        self._token = patch.object(main, "ADMIN_TOKEN", "")
-        self._fields.start()
-        self._token.start()
-
-    def tearDown(self):
-        self._token.stop()
-        self._fields.stop()
-        self.tmp.cleanup()
+        self.enterContext(patch.object(main, "FIELDS", self.fields))
+        self.enterContext(patch.object(main, "ADMIN_TOKEN", ""))
 
     def _field(self, fid="aaaaaaaa"):
         d = self.fields / fid
@@ -104,14 +97,9 @@ class WeatherValidation(TestCase):
 class NdviCache(TestCase):
     def setUp(self):
         self.client = TestClient(main.app)
-        self.tmp = TemporaryDirectory()
+        self.tmp = self.enterContext(TemporaryDirectory())
         self.fields = Path(self.tmp.name)
-        self._fields = patch.object(main, "FIELDS", self.fields)
-        self._fields.start()
-
-    def tearDown(self):
-        self._fields.stop()
-        self.tmp.cleanup()
+        self.enterContext(patch.object(main, "FIELDS", self.fields))
 
     def test_corrupt_cache_is_recomputed_and_rewritten(self):
         d = self.fields / "aaaaaaaa"

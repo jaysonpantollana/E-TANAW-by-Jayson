@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+function deferred() {
+  let release!: () => void;
+  const promise = new Promise<void>((r) => (release = r));
+  return { promise, release };
+}
+
 const report = {
   commodity: "Pineapple",
   currency: "PHP",
@@ -115,12 +121,9 @@ test.afterEach(async ({ page }) => {
 });
 
 test("retail and news work without a field, with safe links and independent loading", async ({ page }) => {
-  let release!: () => void;
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { promise, release } = deferred();
   await page.route("**/api/pineapple-price", async (route) => {
-    await pending;
+    await promise;
     await route.fulfill({ json: report, headers: { "X-Data-Stale": "true" } });
   });
   await page.route("**/api/pineapple-news", (route) =>
@@ -302,10 +305,7 @@ test("single report grows into a line and failed news refresh preserves the last
 
 test("a delayed farmgate response cannot overwrite the selected retail chart", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  let release!: () => void;
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { promise, release } = deferred();
   const path = "**/api/market/history/psa?days=0";
   const region = "CORDILLERA ADMINISTRATIVE REGION (CAR)";
   const series = Array.from({ length: 6 }, (_, i) => ({
@@ -314,7 +314,7 @@ test("a delayed farmgate response cannot overwrite the selected retail chart", a
     variety: null,
   }));
   await page.route(path, async (route) => {
-    await pending;
+    await promise;
     await route.fulfill({ json: { ...history, source: "PSA OpenSTAT", series } });
   });
   await page.goto("/#market");

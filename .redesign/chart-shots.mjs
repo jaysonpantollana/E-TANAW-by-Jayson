@@ -178,13 +178,7 @@ for (const view of views) {
   try {
     await mockApi(page);
     await page.goto(`${BASE}/#market`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    try {
-      await page.locator("#deskChart > svg").waitFor({ state: "visible", timeout: 15000 });
-    } catch {
-      throw new Error(
-        `Missing selector "#deskChart > svg" for ${view.name} at ${BASE}/#market after 15s`,
-      );
-    }
+    await page.locator("#deskChart > svg").waitFor({ state: "visible", timeout: 15000 });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(400);
     await page.locator("#market .desk").screenshot({ path: `${out}/${view.name}.png` });

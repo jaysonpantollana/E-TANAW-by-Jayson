@@ -1,5 +1,6 @@
 """Read the DA Daily Price Index and Google News RSS without browser requests."""
 
+import calendar
 import logging
 import os
 import re
@@ -20,20 +21,7 @@ QUERY = "pineapple Philippines (agriculture OR farming OR prices OR exports) whe
 NEWS = f"https://news.google.com/rss/search?q={quote_plus(QUERY)}&hl=en-PH&gl=PH&ceid=PH:en"
 HEADERS = {"User-Agent": "PineTwin/1.0 (agricultural price monitoring)"}
 MANILA = timezone(timedelta(hours=8))
-MONTHS = [
-    "january",
-    "february",
-    "march",
-    "april",
-    "may",
-    "june",
-    "july",
-    "august",
-    "september",
-    "october",
-    "november",
-    "december",
-]
+MONTHS = [m.lower() for m in calendar.month_name[1:]]
 REPORT_DATE = re.compile(
     r"\b(" + "|".join(MONTHS) + r")\s+(\d{1,2}),?\s+(\d{4})\b", re.IGNORECASE
 )
@@ -202,6 +190,29 @@ def fetch_prices() -> dict:
         return fetch_report(client, latest, links[latest], deadline)
 
 
+def _article(title: str, link: str, source: str, dt: datetime) -> dict | None:
+    """Validate a feed item and normalize it to the shared article shape."""
+    try:
+        url = urlsplit(link)
+    except (ValueError, TypeError):
+        return None
+    if (
+        url.scheme != "https"
+        or not url.hostname
+        or url.username is not None
+        or dt.tzinfo is None
+        or not title
+        or not source
+    ):
+        return None
+    return {
+        "title": title,
+        "link": link,
+        "source": source,
+        "pubDate": dt.astimezone(UTC).isoformat(),
+    }
+
+
 def parse_news(xml: bytes, limit: int = 6) -> list[dict]:
     items = []
     root = ElementTree.fromstring(xml, forbid_dtd=True)
@@ -211,28 +222,12 @@ def parse_news(xml: bytes, limit: int = 6) -> list[dict]:
             for field in ("title", "link", "pubDate", "source")
         )
         try:
-            url = urlsplit(link)
             dt = parsedate_to_datetime(published)
         except (ValueError, OverflowError, TypeError):
             continue
-        if (
-            url.scheme != "https"
-            or not url.hostname
-            or url.username is not None
-            or dt.tzinfo is None
-            or not source
-        ):
-            continue
-        title = title.removesuffix(" - " + source).strip()
-        if title:
-            items.append(
-                {
-                    "title": title,
-                    "link": link,
-                    "source": source,
-                    "pubDate": dt.astimezone(UTC).isoformat(),
-                }
-            )
+        article = _article(title.removesuffix(" - " + source).strip(), link, source, dt)
+        if article:
+            items.append(article)
     recent = {}
     for article in sorted(items, key=lambda a: a["pubDate"], reverse=True):
         recent.setdefault(article["link"], article)
@@ -249,25 +244,10 @@ def _clean_article(title: str, link: str, source: str, published: str) -> dict |
     ):
         return None
     try:
-        url = urlsplit(link)
         dt = datetime.fromisoformat(published)
     except (ValueError, TypeError, AttributeError):
         return None
-    if (
-        url.scheme != "https"
-        or not url.hostname
-        or url.username is not None
-        or dt.tzinfo is None
-        or not title
-        or not source
-    ):
-        return None
-    return {
-        "title": title.strip(),
-        "link": link,
-        "source": source.strip(),
-        "pubDate": dt.astimezone(UTC).isoformat(),
-    }
+    return _article(title.strip(), link, source.strip(), dt)
 
 
 NEWS_APIS = {

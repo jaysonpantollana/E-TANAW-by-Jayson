@@ -80,12 +80,9 @@ function providerLink(provider: Provider) {
 
 function showSource() {
   const provider = sources.get(source.value)!;
-  $("deskLive").innerHTML = [
-    providerLink(provider),
-    escapeHtml(provider.cadence || (source.value === "da" ? "Daily" : "")),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const link = providerLink(provider);
+  const cadence = provider.cadence;
+  $("deskLive").innerHTML = cadence ? `${link} · ${escapeHtml(cadence)}` : link;
   $("retailPrice").hidden = source.value !== "da";
   $("benchmarkPrice").hidden = source.value === "da";
 }
@@ -287,11 +284,11 @@ function renderPlot(data = snapshots.get(source.value)?.data) {
   const visible = series
     .map((s, styleIndex) => ({ ...s, styleIndex, points: s.points.filter((p) => p.date >= cutoff) }))
     .filter((s) => s.points.length);
-  const dates = new Set(visible.flatMap((s) => s.points.map((p) => p.date)));
+  const reports = new Set(visible.flatMap((s) => s.points.map((p) => p.date))).size;
   const money = currencyFormat(data.currency);
   const label = `Pineapple ${priceLabels.get(source.value)} in ${data.currency} per ${data.unit}, through ${dateLabel(latest, monthly)}`;
   $("deskHint").textContent =
-    `${dates.size} report${dates.size === 1 ? "" : "s"} · ${data.currency}/${data.unit}`;
+    `${reports} report${reports === 1 ? "" : "s"} · ${data.currency}/${data.unit}`;
   lastWidth = $("deskChart").clientWidth;
   renderChart(visible, money, monthly, label);
 }

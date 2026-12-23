@@ -23,15 +23,9 @@ function spark(series: Series) {
   const T = 12;
   const B = 18;
   const prices = points.map((p) => p.price);
-  let min = Math.min(...prices);
-  let max = Math.max(...prices);
-  if (min === max) {
-    min -= 1;
-    max += 1;
-  }
-  const pad = (max - min) * 0.14;
-  min -= pad;
-  max += pad;
+  const lo = Math.min(...prices), hi = Math.max(...prices);
+  const span = hi - lo || 2, pad = span * 0.14;
+  const min = (lo + hi - span) / 2 - pad, max = (lo + hi + span) / 2 + pad;
   const x = (i: number) => L + (points.length <= 1 ? 0 : (i / (points.length - 1)) * (W - L - R));
   const y = (v: number) => T + ((max - v) / (max - min)) * (H - T - B);
   const slot = points.length > 1 ? (W - L - R) / (points.length - 1) : 20;

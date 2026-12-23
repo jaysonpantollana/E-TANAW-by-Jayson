@@ -75,8 +75,7 @@ const news = marketFeed(
 export function showMarketBrief() {
   if (!target.children.length) {
     target.setAttribute("aria-busy", "true");
-    target.innerHTML =
-      '<div aria-hidden="true" class="placeholders">' + "<span></span>".repeat(4) + "</div>";
+    target.innerHTML = `<div aria-hidden="true" class="placeholders">${"<span></span>".repeat(4)}</div>`;
   }
   void news();
   showMarketDesk();

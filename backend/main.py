@@ -1,23 +1,10 @@
-import datetime as dt
-import json, os, re, shutil, sys, tempfile, threading, time, uuid
+from datetime import date
+import json, os, re, shutil, tempfile, threading, time, uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-_HERE = Path(__file__).resolve().parent
-# Vercel may load this as top-level `main` with backend/ as the service root,
-# where `backend` is not importable. Keep `backend.*` imports working whether
-# the repo layout is preserved or the service root is flattened.
-if (ROOT / "backend" / "main.py").is_file():
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
-elif "backend" not in sys.modules:
-    import types
 
-    _backend = types.ModuleType("backend")
-    _backend.__path__ = [str(_HERE)]
-    sys.modules["backend"] = _backend
-
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from backend.terrain_engine import build_twin
@@ -67,18 +54,14 @@ def _atomic_write(path: Path, text: str):
     tmp.replace(path)
 
 
-def _is_loopback(request: Request) -> bool:
-    host = request.client.host if request.client else ""
-    return host in {"127.0.0.1", "::1", "localhost", "testclient"}
-
-
 def _require_admin(request: Request):
     """Mutating admin actions: token when configured, otherwise loopback only."""
     if ADMIN_TOKEN:
         if request.headers.get("x-admin-token") == ADMIN_TOKEN:
             return
         raise HTTPException(403, "Admin token required")
-    if _is_loopback(request):
+    host = request.client.host if request.client else ""
+    if host in {"127.0.0.1", "::1", "localhost", "testclient"}:
         return
     raise HTTPException(403, "Set PINETWIN_ADMIN_TOKEN to allow remote admin actions")
 
@@ -173,11 +156,14 @@ def _bad(ex):
 
 
 @app.get("/api/weather")
-def weather(lat: float, lon: float, plant: str, horizon: int = 720):
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        raise HTTPException(422, "lat/lon out of range")
+def weather(
+    plant: str,
+    lat: float = Query(ge=-90, le=90),
+    lon: float = Query(ge=-180, le=180),
+    horizon: int = 720,
+):
     try:
-        dt.date.fromisoformat(plant)
+        date.fromisoformat(plant)
     except ValueError:
         raise HTTPException(422, "plant must be an ISO date (YYYY-MM-DD)")
     try:
@@ -187,9 +173,7 @@ def weather(lat: float, lon: float, plant: str, horizon: int = 720):
 
 
 @app.get("/api/market/places")
-def places(lat: float, lon: float):
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        raise HTTPException(422, "lat/lon out of range")
+def places(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)):
     try:
         return {"places": fs.nearby_places(lat, lon)}
     except Exception as ex:

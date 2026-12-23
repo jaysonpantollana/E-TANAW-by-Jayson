@@ -10,8 +10,10 @@ function syncHowSteps() {
       step.open = false;
     }
   } else {
-    for (const step of steps) step.removeAttribute("name");
-    for (const step of steps) step.open = true;
+    for (const step of steps) {
+      step.removeAttribute("name");
+      step.open = true;
+    }
   }
 }
 

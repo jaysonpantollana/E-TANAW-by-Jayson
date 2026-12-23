@@ -14,6 +14,8 @@ OVERPASS = [
     "https://overpass.kumi.systems/api/interpreter",
 ]
 M_LAT = 111320.0
+GRID = 220
+PLANT_MAX_N, PLANT_DX, PLANT_DY = 100000, 0.45, 0.55
 
 
 def _interp(xs, ys, z):
@@ -47,7 +49,7 @@ def _tile(lat, lon, z):
     )
 
 
-def _mosaic(s, w, n, e, z, url, mode):
+def _mosaic(s, w, n, e, z, url):
     fx0, fy0 = _tile(n, w, z)
     fx1, fy1 = _tile(s, e, z)
     x0, y0, x1, y1 = int(fx0), int(fy0), int(fx1), int(fy1)
@@ -58,10 +60,10 @@ def _mosaic(s, w, n, e, z, url, mode):
         x, y = xy
         r = sess.get(url.format(z=z, x=x, y=y), timeout=30)
         r.raise_for_status()
-        return xy, Image.open(io.BytesIO(r.content)).convert(mode)
+        return xy, Image.open(io.BytesIO(r.content)).convert("RGB")
 
     coords = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)]
-    canvas = Image.new(mode, ((x1 - x0 + 1) * 256, (y1 - y0 + 1) * 256))
+    canvas = Image.new("RGB", ((x1 - x0 + 1) * 256, (y1 - y0 + 1) * 256))
     with ThreadPoolExecutor(8) as ex:
         for (x, y), im in ex.map(get, coords):
             canvas.paste(im, ((x - x0) * 256, (y - y0) * 256))
@@ -75,7 +77,7 @@ def _mosaic(s, w, n, e, z, url, mode):
 
 
 def _dem(s, w, n, e, size):
-    img = np.asarray(_mosaic(s, w, n, e, 14, TERRARIUM, "RGB"), dtype=np.float64)
+    img = np.asarray(_mosaic(s, w, n, e, 14, TERRARIUM), dtype=np.float64)
     elev = img[..., 0] * 256 + img[..., 1] + img[..., 2] / 256 - 32768
     return np.asarray(
         Image.fromarray(elev.astype("float32")).resize((size, size), Image.BILINEAR)
@@ -106,7 +108,7 @@ def _height(tags):
     return 6.0
 
 
-def make_plants(tex, radius_m, height_at_xy, max_n=100000, dx=0.45, dy=0.55):
+def make_plants(tex, radius_m, height_at_xy):
     """Place individual plants (spacing dx x dy m) on vegetated pixels, aligned to the bed direction."""
     img = np.asarray(tex, dtype=np.float32)
     H, W, _ = img.shape
@@ -122,8 +124,8 @@ def make_plants(tex, radius_m, height_at_xy, max_n=100000, dx=0.45, dy=0.55):
         math.cos(theta),
         -math.sin(theta),
     )  # bed direction in world (x east, y north)
-    rf = min(radius_m, math.sqrt(max_n * dx * dy / math.pi))
-    A, Bv = np.meshgrid(np.arange(-rf, rf, dx), np.arange(-rf, rf, dy))
+    rf = min(radius_m, math.sqrt(PLANT_MAX_N * PLANT_DX * PLANT_DY / math.pi))
+    A, Bv = np.meshgrid(np.arange(-rf, rf, PLANT_DX), np.arange(-rf, rf, PLANT_DY))
     rng = np.random.default_rng(1)
     A = A + rng.uniform(-0.06, 0.06, A.shape)
     Bv = Bv + rng.uniform(-0.06, 0.06, Bv.shape)
@@ -135,12 +137,12 @@ def make_plants(tex, radius_m, height_at_xy, max_n=100000, dx=0.45, dy=0.55):
     col = np.clip(((X + radius_m) / (2 * radius_m) * W).astype(int), 0, W - 1)
     row = np.clip(((radius_m - Y) / (2 * radius_m) * H).astype(int), 0, H - 1)
     keep = veg[row, col]
-    X, Y = X[keep][:max_n], Y[keep][:max_n]
+    X, Y = X[keep][:PLANT_MAX_N], Y[keep][:PLANT_MAX_N]
     Z = height_at_xy(X, Y)
     return X, Y, Z
 
 
-def build_twin(lat, lon, radius_m, out_path, grid=220, plants_path=None, progress=None):
+def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
     radius_m = min(max(radius_m, 100), 1500)
     P = lambda p, m: progress(p, m) if progress else None
     P(0.05, "Downloading elevation tiles")
@@ -154,9 +156,9 @@ def build_twin(lat, lon, radius_m, out_path, grid=220, plants_path=None, progres
     )  # local metres (x east, y north)
 
     # ---- terrain ----
-    dem = _dem(s, w, n, e, grid)  # row 0 = north
-    xs = np.linspace(-radius_m, radius_m, grid)
-    ys = np.linspace(radius_m, -radius_m, grid)
+    dem = _dem(s, w, n, e, GRID)  # row 0 = north
+    xs = np.linspace(-radius_m, radius_m, GRID)
+    ys = np.linspace(radius_m, -radius_m, GRID)
     X, Y = np.meshgrid(xs, ys)
     verts = np.column_stack([X.ravel(), Y.ravel(), dem.ravel()])
     uv = np.column_stack(
@@ -165,7 +167,7 @@ def build_twin(lat, lon, radius_m, out_path, grid=220, plants_path=None, progres
             ((Y.ravel() + radius_m) / (2 * radius_m)),
         ]
     )
-    idx = np.arange(grid * grid).reshape(grid, grid)
+    idx = np.arange(GRID * GRID).reshape(GRID, GRID)
     a, b, c, d = (
         idx[:-1, :-1].ravel(),
         idx[:-1, 1:].ravel(),
@@ -182,7 +184,7 @@ def build_twin(lat, lon, radius_m, out_path, grid=220, plants_path=None, progres
         visual=trimesh.visual.TextureVisuals(uv=uv, image=tex),
     )
     height_at = _interp(xs, ys[::-1], dem[::-1])
-    ground = lambda x, y: float(height_at(x, y))
+    ground = height_at
 
     meshes = {"terrain": terrain}
     P(0.55, "Reading buildings and trees from OpenStreetMap")

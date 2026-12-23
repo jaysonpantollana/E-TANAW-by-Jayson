@@ -4,14 +4,6 @@ const media = matchMedia("(prefers-color-scheme: dark)");
 const btn = document.getElementById("theme");
 const meta = document.querySelector('meta[name="theme-color"]');
 
-const saved = () => {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-};
-
 function sync() {
   const dark = root.dataset.theme === "dark";
   const label = dark ? "Switch to light theme" : "Switch to dark theme";
@@ -30,7 +22,10 @@ btn?.addEventListener("click", () => {
 });
 
 media.addEventListener("change", (e) => {
-  const preference = saved();
+  let preference: string | null = null;
+  try {
+    preference = localStorage.getItem(KEY);
+  } catch {}
   if (preference === "light" || preference === "dark") return;
   root.dataset.theme = e.matches ? "dark" : "light";
   sync();

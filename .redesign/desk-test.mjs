@@ -1,5 +1,5 @@
 // Automated checks for the redesigned price desk comp.
-// Usage: node .redesign/desk-test.mjs [--verbose]
+// Usage: node .redesign/desk-test.mjs
 import { chromium } from "../frontend/node_modules/playwright/index.mjs";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
@@ -50,9 +50,6 @@ for (const v of views) {
     svg: document.querySelectorAll("#chart svg").length,
     help: !!document.getElementById("chartHelp"),
     h1: document.querySelectorAll("h1").length,
-    xlabels: [...document.querySelectorAll("#chart svg text")].filter(
-      (t) => !t.hasAttribute("dominant-baseline"),
-    ).length,
   }));
   ok(`${v.name} · four range buttons`, counts.seg === 4);
   ok(`${v.name} · four OHLC groups`, counts.ohlc === 4);

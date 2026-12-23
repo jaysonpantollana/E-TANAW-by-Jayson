@@ -8,19 +8,14 @@ const orig = readFileSync(`.redesign/orig/${page}.html`, "utf8");
 const next = readFileSync(`.redesign/${page}.section.html`, "utf8");
 
 const problems = [];
-const multiset = (list) => {
-  const m = new Map();
-  for (const x of list) m.set(x, (m.get(x) || 0) + 1);
-  return m;
-};
+const count = (l) => l.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map());
 const compare = (label, a, b) => {
-  const A = multiset(a),
-    B = multiset(b);
-  for (const [k, n] of A) {
-    const m = B.get(k) || 0;
-    if (m !== n) problems.push(`${label}: "${k}" ${n} -> ${m}`);
+  const A = count(a),
+    B = count(b);
+  for (const k of new Set([...A.keys(), ...B.keys()])) {
+    const [n, m] = [A.get(k) || 0, B.get(k) || 0];
+    if (n !== m) problems.push(`${label}: "${k}" ${n} -> ${m}`);
   }
-  for (const [k, n] of B) if (!A.has(k)) problems.push(`${label}: "${k}" added ${n}`);
 };
 
 const ids = (s) => [...s.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
