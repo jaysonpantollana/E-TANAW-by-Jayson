@@ -49,7 +49,7 @@ export function renderChart(
   const dates = [...new Set(series.flatMap((s) => s.points.map((p) => p.date)))].sort();
 
   const W = Math.max(200, target.clientWidth || 760);
-  const H = Math.round(Math.min(320, Math.max(212, W * 0.36)));
+  const H = Math.round(Math.min(340, Math.max(232, W * 0.34)));
   const prices = series.flatMap((s) => s.points.map((p) => p.price));
   const min = prices.reduce((a, b) => Math.min(a, b));
   const max = prices.reduce((a, b) => Math.max(a, b));
@@ -61,10 +61,12 @@ export function renderChart(
   const hi = Math.ceil((max + span * 0.08) / step) * step;
   const ticks = Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, i) => lo + i * step);
   const tickLabels = ticks.map((v) => money.format(v));
-  const L = Math.max(48, ...tickLabels.map((v) => v.length * 8 + 12));
-  const R = 12,
-    T = 16,
-    B = 32;
+  // Price scale sits on the right, like a trading terminal, so the plot keeps
+  // its full width on phones.
+  const L = 12;
+  const R = Math.max(48, ...tickLabels.map((v) => v.length * 7.2 + 18));
+  const T = 16;
+  const B = 34;
   const first = Date.parse(dates[0]);
   const duration = Date.parse(dates.at(-1)!) - first;
   const x = (date: string) => L + (duration ? (Date.parse(date) - first) / duration : 0.5) * (W - L - R);
@@ -89,7 +91,7 @@ export function renderChart(
   const grid = ticks
     .map(
       (v, i) =>
-        `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v)}" text-anchor="end" dominant-baseline="middle">${tickLabels[i]}</text>`,
+        `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${W - R + 8}" y="${y(v)}" text-anchor="start" dominant-baseline="middle">${tickLabels[i]}</text>`,
     )
     .join("");
 
@@ -128,10 +130,49 @@ export function renderChart(
     )
     .join("");
 
+  // A single market reads as a candlestick chart: each report is one candle
+  // whose open is the previous print and whose close is this one. Multi-market
+  // views keep the comparison lines so series never overlap into soup. The
+  // lines stay in the DOM for keyboard and screen-reader users.
+  const candleSeries = series.length === 1 ? series[0] : null;
+  const candleData =
+    candleSeries && candleSeries.points.length > 1
+      ? candleSeries.points.slice(1).map((point, i) => ({
+          date: point.date,
+          open: candleSeries.points[i].price,
+          close: point.price,
+        }))
+      : [];
+  const slot = dates.length > 1 ? (W - L - R) / (dates.length - 1) : 24;
+  const body = Math.max(3, Math.min(13, slot * 0.58));
+  const candles = candleData
+    .map((c) => {
+      const top = Math.min(y(c.open), y(c.close));
+      const height = Math.max(1.5, Math.abs(y(c.close) - y(c.open)));
+      return `<g class="desk-candle ${c.close >= c.open ? "up" : "down"}"><rect x="${x(c.date) - body / 2}" y="${top}" width="${body}" height="${height}" rx="${Math.min(2, body / 3)}"/></g>`;
+    })
+    .join("");
+  target.classList.toggle("is-candles", candleData.length > 0);
+
+  // The latest candle's figures, printed above the plot like a terminal header.
+  const latest = candleData.at(-1);
+  const high = latest ? Math.max(latest.open, latest.close) : 0;
+  const low = latest ? Math.min(latest.open, latest.close) : 0;
+  const changePct = latest && latest.open ? ((latest.close - latest.open) / latest.open) * 100 : 0;
+  const ohlc = latest
+    ? `<div class="desk-ohlc" aria-hidden="true"><b>${escapeHtml(seriesName(candleSeries!))}</b><span>${escapeHtml(dateLabel(latest.date, monthly))}</span><dl><dt>O</dt><dd>${escapeHtml(money.format(latest.open))}</dd><dt>H</dt><dd>${escapeHtml(money.format(high))}</dd><dt>L</dt><dd>${escapeHtml(money.format(low))}</dd><dt>C</dt><dd>${escapeHtml(money.format(latest.close))}</dd></dl><strong class="${latest.close >= latest.open ? "up" : "down"}">${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%</strong></div>`
+    : "";
+
+  // A price tag pinned to the current print on the right scale.
+  const lastPoint = primary.points.at(-1)!;
+  const lastPrev = primary.points.at(-2);
+  const lastDir = !lastPrev || lastPoint.price >= lastPrev.price ? "up" : "down";
+  const lastTag = `<g class="desk-last ${lastDir}"><rect x="${W - R + 4}" y="${y(lastPoint.price) - 9}" width="${R - 8}" height="18" rx="3"/><text x="${W - R + 8}" y="${y(lastPoint.price)}" dominant-baseline="middle">${escapeHtml(money.format(lastPoint.price))}</text></g>`;
+
   const hadFocus = document.activeElement === target.querySelector("svg");
   const previousDate = hadFocus ? target.querySelector("svg")?.dataset.date : null;
-  target.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(label)}. Use arrow keys to read each report." tabindex="0">
-      <g aria-hidden="true"><g class="desk-grid">${grid}</g>${axisDates}${area}${lines}</g>
+  target.innerHTML = `${ohlc}<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(label)}. Use arrow keys to read each report." tabindex="0">
+      <g aria-hidden="true"><g class="desk-grid">${grid}</g>${axisDates}${area}${lines}${candles}${lastTag}</g>
       <g class="desk-cursor" hidden><line y1="${T}" y2="${H - B}"/><g class="desk-dots"></g></g>
     </svg><div class="desk-tip" hidden aria-hidden="true"></div><p id="deskReadout" class="desk-sr" aria-live="polite"></p><ul class="desk-legend">${legend}</ul>`;
   const svg = target.querySelector("svg")!;

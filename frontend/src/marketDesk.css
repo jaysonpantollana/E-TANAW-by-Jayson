@@ -65,6 +65,15 @@
   --s2: #b07d00;
   --s3: #7546b1;
   --s4: #1e67ac;
+  /* The plot is a trading terminal in both app themes: a deep navy field keeps
+     the candles legible and gives the price desk its own identity. */
+  --chart-bg: #0b1a2c;
+  --chart-border: #1d3a58;
+  --chart-grid: #17304a;
+  --chart-axis: #93aec9;
+  --chart-up: #2ecc71;
+  --chart-down: #ff5a5f;
+  --chart-cross: #c9d8e8;
 }
 .desk-chart > svg {
   display: block;
@@ -73,25 +82,88 @@
   cursor: crosshair;
   touch-action: pan-y;
   border-radius: 0.5rem;
+  background: var(--chart-bg);
+  border: 1px solid var(--chart-border);
 }
 .desk-chart > svg:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
 .desk-grid line {
-  stroke: var(--line);
+  stroke: var(--chart-grid);
   stroke-width: 1;
 }
 .desk-chart > svg text {
-  font-size: 12px;
-  fill: var(--muted);
+  font-size: 11px;
+  fill: var(--chart-axis);
   font-variant-numeric: tabular-nums;
 }
 .desk-line {
   fill: none;
-  stroke-width: 2.25;
+  stroke-width: 1.8;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+.desk-chart.is-candles .desk-line {
+  opacity: 0.16;
+}
+.desk-chart.is-candles .desk-area {
+  display: none;
+}
+.desk-candle.up {
+  color: var(--chart-up);
+}
+.desk-candle.down {
+  color: var(--chart-down);
+}
+.desk-candle rect {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 0.5;
+}
+.desk-last.up rect {
+  fill: var(--chart-up);
+}
+.desk-last.down rect {
+  fill: var(--chart-down);
+}
+.desk-chart > svg .desk-last text {
+  fill: #06131f;
+  font-weight: 650;
+  font-size: 10.5px;
+}
+.desk-ohlc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.9rem;
+  padding: 0.35rem 0.2rem 0.7rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.desk-ohlc b {
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+.desk-ohlc dl {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+}
+.desk-ohlc dt {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.desk-ohlc dd {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.desk-ohlc strong.up {
+  color: #137341;
+}
+.desk-ohlc strong.down {
+  color: var(--danger);
 }
 
 .desk-swatch {
@@ -102,7 +174,7 @@
   stroke: none;
 }
 .desk-cursor line {
-  stroke: var(--muted);
+  stroke: var(--chart-cross);
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
@@ -315,7 +387,8 @@
   --s3: #cda1f6;
   --s4: #84bbf2;
 }
-:root[data-theme="dark"] .desk-up {
+:root[data-theme="dark"] .desk-up,
+:root[data-theme="dark"] .desk-ohlc strong.up {
   color: #5fd394;
 }
 @media (prefers-contrast: more) {

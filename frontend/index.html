@@ -195,44 +195,53 @@
               ><button class="btn line" id="print"><i data-lucide="printer"></i>Print report</button>
             </div>
           </div>
-          <div class="kpis">
-            <div class="card kpi t-lime">
-              <span>Crop health <em id="kHealthSrc"></em></span>
-              <div id="kHealth"></div>
-            </div>
-            <div class="card kpi t-sun">
-              <span>Days to harvest</span><b id="kDays" class="num"></b><small id="kDaysSub"></small>
-            </div>
-            <div class="card kpi t-sky">
-              <span>Estimated harvest</span><b id="kTons" class="num"></b><small id="kTonsSub"></small>
-            </div>
-            <div class="card kpi t-coral">
-              <span>Projected ROI</span><b id="kRoi" class="num"></b><small id="kRoiSub"></small>
-            </div>
-          </div>
-          <div class="grid2">
-            <div class="card">
+          <div class="topband">
+            <div class="card mapcard">
               <h3>Field map <small>per-pineapple class A–D</small></h3>
               <canvas id="cvDash" aria-label="Map of individual pineapples by quality class"></canvas>
             </div>
-            <div class="card">
+            <div class="kpis">
+              <div class="card kpi t-lime">
+                <span>Crop health <em id="kHealthSrc"></em></span>
+                <div id="kHealth"></div>
+              </div>
+              <div class="card kpi t-sun">
+                <span>Days to harvest</span><b id="kDays" class="num"></b><small id="kDaysSub"></small>
+              </div>
+              <div class="card kpi t-sky">
+                <span>Estimated harvest</span><b id="kTons" class="num"></b><small id="kTonsSub"></small>
+              </div>
+              <div class="card kpi t-coral">
+                <span>Projected ROI</span><b id="kRoi" class="num"></b><small id="kRoiSub"></small>
+              </div>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="card alerts-card">
               <h3>Alerts &amp; recommendations</h3>
               <div id="alertList" tabindex="-1" class="list"></div>
             </div>
-          </div>
-          <div class="grid2e">
-            <div class="card">
+            <div class="card plan-card">
               <h3>Harvest plan <small>by zone</small></h3>
               <div id="plan"></div>
             </div>
-            <div class="card">
+          </div>
+          <div class="grid2e">
+            <div class="card conf-card">
               <h3>Where each number comes from</h3>
               <div id="conf" class="list"></div>
             </div>
+            <div class="card wx-card">
+              <h3>7-day weather <small>live · Open-Meteo</small></h3>
+              <div id="weather" class="wx"></div>
+            </div>
           </div>
-          <div class="card">
-            <h3>7-day weather <small>live · Open-Meteo</small></h3>
-            <div id="weather" class="wx"></div>
+          <div class="card price-pulse">
+            <div class="pp-head">
+              <h3>Pineapple price <small>retail · DA</small></h3>
+              <a href="#market">Open Market &amp; ROI</a>
+            </div>
+            <div id="dashPrice" aria-live="polite"></div>
           </div>
         </div>
       </section>
@@ -414,9 +423,14 @@
           <section class="card desk" aria-labelledby="deskTitle">
             <div class="desk-head">
               <h2 id="deskTitle">Pineapple prices</h2>
-              <select id="deskSource" aria-label="Price source">
-                <option value="da">Retail · DA</option>
-              </select>
+              <div class="desk-head-actions">
+                <button type="button" id="deskRefresh" aria-label="Refresh prices" title="Refresh prices">
+                  <i data-lucide="refresh-cw"></i>
+                </button>
+                <select id="deskSource" aria-label="Price source">
+                  <option value="da">Retail · DA</option>
+                </select>
+              </div>
             </div>
             <div class="desk-band">
               <div class="desk-summary">
@@ -512,6 +526,31 @@
         </div>
       </section>
     </main>
+    <nav id="bottomNav" aria-label="Primary">
+      <a href="#home" data-route="home"><i data-lucide="house"></i><span>Home</span></a>
+      <a href="#dashboard" data-route="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
+      <a href="#twin" data-route="twin"><i data-lucide="box"></i><span>Twin</span></a>
+      <a href="#health" data-route="health"><i data-lucide="leaf"></i><span>Health</span></a>
+      <a href="#market" data-route="market"><i data-lucide="trending-up"></i><span>Market</span></a>
+      <button
+        type="button"
+        id="moreBtn"
+        aria-expanded="false"
+        aria-controls="moreSheet"
+        aria-label="More pages"
+      >
+        <i data-lucide="ellipsis"></i><span>More</span>
+      </button>
+    </nav>
+    <dialog id="moreSheet" aria-labelledby="moreTitle">
+      <div class="sheet-head">
+        <h2 id="moreTitle">More pages</h2>
+        <button type="button" id="moreClose" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <a href="#phenology"><i data-lucide="calendar-days"></i>AI Phenology</a>
+      <a href="#fields"><i data-lucide="map-pin"></i>Fields</a>
+      <button type="button" id="moreTheme"><i data-lucide="sun"></i>Switch theme</button>
+    </dialog>
     <div id="toasts" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

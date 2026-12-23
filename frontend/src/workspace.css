@@ -28,17 +28,26 @@ body[data-page="home"] .workspace,
   font-size: 1.9rem;
 }
 .workspace label {
+  position: relative;
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 0.6rem;
   color: var(--accent);
 }
 .workspace label svg {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  z-index: 1;
+  width: 1.05rem;
+  height: 1.05rem;
+  translate: 0 -50%;
   color: var(--danger);
+  pointer-events: none;
 }
 #fieldSel {
   max-width: min(23rem, 45vw);
+  padding-left: 2.4rem;
   font-size: 0.92rem;
   font-weight: 550;
 }

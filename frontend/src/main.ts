@@ -20,6 +20,9 @@ import {
   CircleChevronDown,
   Download,
   Droplets,
+  Ellipsis,
+  House,
+  LayoutDashboard,
   Leaf,
   MapPin,
   Maximize,
@@ -28,12 +31,15 @@ import {
   Moon,
   Plus,
   Printer,
+  RefreshCw,
   Settings2,
   Sun,
+  TrendingUp,
   X,
 } from "lucide";
 import { $, $$ } from "./dom";
 import { initCardMarquee } from "./cardMarquee";
+import { mountRibbons } from "./ribbons";
 import "./theme";
 import "./app";
 
@@ -49,6 +55,9 @@ createIcons({
     CircleChevronDown,
     Download,
     Droplets,
+    Ellipsis,
+    House,
+    LayoutDashboard,
     Leaf,
     MapPin,
     Maximize,
@@ -57,8 +66,10 @@ createIcons({
     Moon,
     Plus,
     Printer,
+    RefreshCw,
     Settings2,
     Sun,
+    TrendingUp,
     X,
   },
   attrs: { "aria-hidden": "true" },
@@ -89,6 +100,26 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("focusin", (event) => {
   if (!$("nav").contains(event.target as Node)) toggleMenu(false);
 });
+// Bottom navigation: the five primary pages stay one tap away on phones and
+// the remaining routes live in a sheet so the bar never crowds.
+const moreBtn = $("moreBtn") as HTMLButtonElement;
+const moreSheet = $("moreSheet") as HTMLDialogElement;
+moreBtn.onclick = () => {
+  if (moreSheet.open) {
+    moreSheet.close();
+  } else {
+    moreSheet.showModal();
+    moreBtn.setAttribute("aria-expanded", "true");
+  }
+};
+moreSheet.addEventListener("close", () => moreBtn.setAttribute("aria-expanded", "false"));
+moreSheet.addEventListener("click", (event) => {
+  if (event.target === moreSheet) moreSheet.close();
+});
+$("moreClose").onclick = () => moreSheet.close();
+$("moreTheme").onclick = () => $("theme").click();
+for (const link of moreSheet.querySelectorAll("a")) link.addEventListener("click", () => moreSheet.close());
+
 function pageTitle() {
   const title = links.querySelector(".on")?.textContent || "Home";
   $("pageTitle").textContent = title;
@@ -139,6 +170,10 @@ $("new").onclick = () => {
 };
 
 initCardMarquee();
+
+// Ribbon backdrop behind the workspace pages (everything except Home).
+// Slower than the reference scene so the backdrop drifts instead of flowing.
+mountRibbons({ speed: 0.3 });
 
 // Contours echo the elevation layer under the example field.
 const curves = Array.from({ length: 33 }, (_, i) => {

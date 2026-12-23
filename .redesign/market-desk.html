@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pineapple price desk · redesign</title>
+    <style>
+      /* ------------------------------------------------------------------
+         PineTwin price desk - redesign comp.
+         Same content as the live desk; rearranged and restyled as one
+         instrument: a quote band, then the candle field as the one rich
+         moment, then the report record.
+      ------------------------------------------------------------------ */
+      @font-face {
+        font-family: "Inter Variable";
+        src: url("../frontend/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+          format("woff2-variations");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF,
+          U+FFFD;
+      }
+      @font-face {
+        font-family: "Inter Variable";
+        src: url("../frontend/node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2")
+          format("woff2-variations");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+          U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4,
+          U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+
+      :root {
+        color-scheme: light;
+        --ink: #1a1a18;
+        --muted: #5f5f5a;
+        --faint: #6b6b65;
+        --accent: #1f6b3a;
+        --gold: #9a6b00;
+        --surface: #fff;
+        --bg: #f7f7f5;
+        --line: #e4e4df;
+        --border: #c9c9c2;
+        --glass: color-mix(in srgb, var(--surface) 74%, transparent);
+        --glass-line: color-mix(in srgb, var(--ink) 7%, transparent);
+        --glass-hi: #ffffff8c;
+        --shadow: 0 1px 2px #0000000a, 0 12px 32px -20px #00000033;
+        --plot: #f5f5f2;
+        --plot-top: #fafaf8;
+        --plot-line: #e3e3dd;
+        --plot-grid: #dcdcd5;
+        --plot-axis: #5f6964;
+        --up: #1f6b3a;
+        --down: #a52f26;
+        --on-tag: #fff;
+        --tip-bg: #fff;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --ink: #f2f2ef;
+          --muted: #a8a8a2;
+          --faint: #8a8a84;
+          --accent: #6fcf97;
+          --gold: #f5c542;
+          --surface: #161616;
+          --bg: #0a0a0a;
+          --line: #2e2e2e;
+          --border: #555550;
+          --glass: color-mix(in srgb, var(--surface) 64%, transparent);
+          --glass-line: #ffffff14;
+          --glass-hi: #ffffff1a;
+          --shadow: 0 1px 2px #00000059, 0 18px 46px -26px #000000b3;
+          --plot: #141816;
+          --plot-top: #181c1a;
+          --plot-line: #303733;
+          --plot-grid: #232926;
+          --plot-axis: #8d9591;
+          --up: #6fcf97;
+          --down: #ff8b83;
+          --on-tag: #101a14;
+          --tip-bg: #202020;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 88%, var(--surface)), var(--bg) 55%);
+        color: var(--ink);
+        font:
+          100%/1.5 "Inter Variable",
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      .stage {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: clamp(20px, 4vw, 64px) clamp(16px, 3vw, 32px);
+      }
+
+      /* ---------------------------------------------------------------- */
+      /* The desk card                                                     */
+      /* ---------------------------------------------------------------- */
+      .desk {
+        border-radius: 20px;
+        background: var(--glass);
+        border: 1px solid var(--glass-line);
+        box-shadow: var(--shadow), inset 0 1px 0 var(--glass-hi);
+        -webkit-backdrop-filter: blur(22px) saturate(160%);
+        backdrop-filter: blur(22px) saturate(160%);
+        padding: clamp(20px, 2.4vw, 28px);
+      }
+
+      .desk-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 24px;
+        flex-wrap: wrap;
+        padding-bottom: 20px;
+      }
+      .desk-title {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+      .desk-title h2 {
+        margin: 0;
+        font-size: 1.0625rem;
+        font-weight: 600;
+        letter-spacing: -0.012em;
+      }
+      .desk-source {
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .desk-source select {
+        appearance: none;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-weight: 500;
+        padding: 3px 20px 3px 6px;
+        margin-left: -6px;
+        cursor: pointer;
+        background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+          linear-gradient(135deg, currentColor 50%, transparent 50%);
+        background-position: right 9px center, right 5px center;
+        background-size: 4px 4px, 4px 4px;
+        background-repeat: no-repeat;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+      }
+      .desk-source select:hover {
+        background-color: color-mix(in srgb, var(--ink) 5%, transparent);
+        border-color: var(--line);
+        color: var(--ink);
+      }
+
+      .seg {
+        display: inline-flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 11px;
+        border: 1px solid var(--line);
+        background: color-mix(in srgb, var(--ink) 3%, transparent);
+      }
+      .seg button {
+        min-height: 30px;
+        padding: 0 13px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.8125rem;
+        font-weight: 550;
+        cursor: pointer;
+        transition: background-color 140ms ease, color 140ms ease;
+      }
+      .seg button:hover {
+        color: var(--ink);
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--seg-active);
+        color: var(--ink);
+        box-shadow:
+          inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent),
+          0 1px 2px #0000001a;
+      }
+      .seg button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      @media (pointer: coarse) {
+        .seg button {
+          min-height: 44px;
+        }
+      }
+
+      /* Quote band ------------------------------------------------------ */
+      .desk-band {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 16px 32px;
+        padding: 2px 0 24px;
+        border-bottom: 1px solid var(--line);
+      }
+      .price {
+        display: flex;
+        align-items: baseline;
+        margin: 0;
+        font-size: clamp(2.5rem, 4.6vw, 3.4rem);
+        font-weight: 560;
+        line-height: 1;
+        letter-spacing: -0.035em;
+      }
+      .price .cur {
+        font-size: 0.5em;
+        font-weight: 560;
+        letter-spacing: 0;
+        margin-right: 0.06em;
+        align-self: flex-start;
+        margin-top: 0.16em;
+      }
+      .price .unit {
+        margin-left: 0.3em;
+        font-size: 0.3em;
+        font-weight: 500;
+        letter-spacing: 0;
+        color: var(--muted);
+      }
+      .delta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        margin: 12px 0 0;
+        font-size: 0.9375rem;
+        color: var(--muted);
+      }
+      .delta .move {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 550;
+        font-variant-numeric: tabular-nums;
+      }
+      .delta .move svg {
+        width: 15px;
+        height: 15px;
+        flex: none;
+        stroke-width: 2;
+      }
+      .delta.down .move {
+        color: var(--down);
+      }
+      .delta.up .move {
+        color: var(--up);
+      }
+
+      .meta {
+        display: grid;
+        gap: 5px;
+        justify-items: end;
+        text-align: right;
+        font-size: 0.8125rem;
+        line-height: 1.45;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .meta b {
+        font-weight: 500;
+        color: var(--ink);
+      }
+      .meta time {
+        color: var(--ink);
+      }
+      .meta .sep {
+        color: var(--faint);
+        padding: 0 2px;
+      }
+
+      /* Plot ------------------------------------------------------------ */
+      .plot {
+        margin-top: 24px;
+      }
+      .plot-frame {
+        border: 1px solid var(--plot-line);
+        border-radius: 14px;
+        background: linear-gradient(180deg, var(--plot-top), var(--plot));
+        overflow: hidden;
+      }
+      .plot-head {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        padding: 14px 16px 10px;
+      }
+      .plot-id {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+        font-size: 0.8125rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .plot-id b {
+        color: var(--ink);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        letter-spacing: -0.012em;
+      }
+      .ohlc {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 14px;
+        margin: 0 0 0 auto;
+        font-size: 0.8125rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .ohlc div {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+      }
+      .ohlc dt {
+        font-size: 0.6875rem;
+        font-weight: 550;
+        letter-spacing: 0.04em;
+        color: var(--faint);
+      }
+      .ohlc dd {
+        margin: 0;
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .chip.down {
+        color: var(--down);
+      }
+      .chip.up {
+        color: var(--up);
+      }
+
+      .chart {
+        position: relative;
+        padding: 0 0 2px;
+      }
+      .chart svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        cursor: crosshair;
+        touch-action: pan-y;
+      }
+      .chart svg:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+      .chart text {
+        font-size: 10.5px;
+        fill: var(--plot-axis);
+        font-variant-numeric: tabular-nums;
+      }
+      .chart .grid line {
+        stroke: var(--plot-grid);
+        stroke-width: 1;
+      }
+      .chart .axis-tick {
+        stroke: color-mix(in srgb, var(--plot-axis) 40%, transparent);
+        stroke-width: 1;
+      }
+      .chart .trail {
+        fill: none;
+        stroke: var(--plot-axis);
+        stroke-width: 1;
+        opacity: 0.22;
+      }
+      .chart .candle.up {
+        color: var(--up);
+      }
+      .chart .candle.down {
+        color: var(--down);
+      }
+      .chart .candle rect {
+        fill: currentColor;
+      }
+      .chart .candle .cap {
+        stroke: currentColor;
+        stroke-width: 1;
+        opacity: 0.6;
+      }
+      .chart .last rect {
+        fill: var(--up);
+      }
+      .chart .last.down rect {
+        fill: var(--down);
+      }
+      .chart .last text {
+        fill: var(--on-tag);
+        font-weight: 650;
+        font-size: 10px;
+      }
+      .chart .cross line {
+        stroke: color-mix(in srgb, var(--plot-axis) 60%, transparent);
+        stroke-width: 1;
+        stroke-dasharray: 3 3;
+      }
+      .chart .cross circle {
+        stroke: var(--plot);
+        stroke-width: 1.5;
+      }
+      .chart .readout {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .tip {
+        position: absolute;
+        top: 5px;
+        transform: translateX(-50%);
+        display: grid;
+        gap: 1px;
+        padding: 7px 10px 8px;
+        border-radius: 8px;
+        background: var(--tip-bg);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        font-size: 0.75rem;
+        line-height: 1.35;
+        pointer-events: none;
+        white-space: nowrap;
+        opacity: 1;
+        transition: opacity 120ms ease;
+      }
+      .tip[hidden] {
+        display: none;
+      }
+      .tip b {
+        font-weight: 600;
+      }
+      .tip span {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .plot-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        flex-wrap: wrap;
+        padding: 10px 16px 12px;
+        border-top: 1px solid color-mix(in srgb, var(--plot-line) 70%, transparent);
+      }
+      .legend {
+        display: flex;
+        gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+      .legend li {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .legend .key {
+        width: 9px;
+        height: 12px;
+        flex: none;
+        color: var(--plot-axis);
+        opacity: 0.75;
+      }
+      .foot-hint {
+        font-size: 0.75rem;
+        color: var(--faint);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Narrow screens -------------------------------------------------- */
+      @media (max-width: 720px) {
+        .desk-head {
+          align-items: flex-start;
+        }
+        .seg {
+          width: 100%;
+        }
+        .seg button {
+          flex: 1;
+        }
+        .desk-band {
+          grid-template-columns: minmax(0, 1fr);
+          align-items: start;
+        }
+        .meta {
+          justify-items: start;
+          text-align: left;
+          gap: 2px;
+        }
+        .plot-head {
+          gap: 10px 16px;
+        }
+        .plot-id {
+          flex: 1 1 auto;
+        }
+        .chip {
+          order: 2;
+          margin-left: auto;
+        }
+        .ohlc {
+          order: 3;
+          width: 100%;
+          margin-left: 0;
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 4px 10px;
+        }
+        .price {
+          font-size: clamp(2.2rem, 10vw, 2.8rem);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      @media (prefers-contrast: more) {
+        .seg {
+          border-color: var(--border);
+        }
+        .plot-frame {
+          border-color: var(--border);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <section class="desk" aria-labelledby="deskTitle">
+        <header class="desk-head">
+          <div class="desk-title">
+            <h2 id="deskTitle">Pineapple prices</h2>
+            <label class="desk-source">
+              <select aria-label="Price source">
+                <option>Retail · DA</option>
+              </select>
+            </label>
+          </div>
+          <div class="seg" role="group" aria-label="Price history range" id="seg">
+            <button type="button" data-days="7" aria-pressed="false">1W</button>
+            <button type="button" data-days="30" aria-pressed="true">1M</button>
+            <button type="button" data-days="90" aria-pressed="false">3M</button>
+            <button type="button" data-days="0" aria-pressed="false">All</button>
+          </div>
+        </header>
+
+        <div class="desk-band">
+          <div>
+            <p class="price" aria-label="143.14 pesos per kilogram">
+              <span class="cur" aria-hidden="true">₱</span>143.14<span class="unit">/kg</span>
+            </p>
+            <p class="delta down">
+              <span class="move">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                  <path d="M7 7l10 10M17 8v9H8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                Down ₱7.01 (4.7%)
+              </span>
+              <span class="since">since Dec 21, 2026</span>
+            </p>
+          </div>
+          <div class="meta">
+            <p style="margin: 0">Last updated <time datetime="2026-12-22">Dec 22, 2026</time></p>
+            <p style="margin: 0"><b id="reportCount">29 reports</b><span class="sep">·</span>PHP/kg</p>
+          </div>
+        </div>
+
+        <div class="plot">
+          <div class="plot-frame">
+            <div class="plot-head">
+              <div class="plot-id"><b>NCR</b><span>Dec 22, 2026</span></div>
+              <dl class="ohlc" aria-label="Latest report open, high, low and close">
+                <div><dt>O</dt><dd>₱150.15</dd></div>
+                <div><dt>H</dt><dd>₱150.15</dd></div>
+                <div><dt>L</dt><dd>₱143.14</dd></div>
+                <div><dt>C</dt><dd>₱143.14</dd></div>
+              </dl>
+              <span class="chip down" aria-label="Down 4.67 percent">−4.67%</span>
+            </div>
+
+            <div class="chart" id="chart">
+              <div class="tip" hidden aria-hidden="true"></div>
+              <p class="readout" aria-live="polite" id="readout"></p>
+            </div>
+
+            <div class="plot-foot">
+              <ul class="legend">
+                <li>
+                  <svg class="key" viewBox="0 0 9 12" aria-hidden="true">
+                    <line x1="4.5" y1="0" x2="4.5" y2="12" stroke="currentColor" stroke-width="1" />
+                    <rect x="1" y="3" width="7" height="6" rx="1.5" fill="currentColor" />
+                  </svg>
+                  NCR
+                </li>
+              </ul>
+              <span class="foot-hint">Each mark is one report</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const REPORT_START = new Date(Date.UTC(2026, 10, 23)); // Nov 23 2026
+      const PRICES = [
+        139.5, 141.2, 143.8, 140.6, 144.9, 137.4, 146.8, 149.6, 135.2, 162.4,
+        143.5, 157.8, 152.6, 161.2, 123.8, 131.6, 117.4, 155.7, 131.2, 111.8,
+        147.6, 123.4, 146.2, 149.8, 141.6, 131.9, 137.8, 150.15, 143.14,
+      ];
+      const DAY = 86400000;
+      const points = PRICES.map((price, i) => ({
+        date: new Date(REPORT_START.getTime() + Math.round((i * 29) / (PRICES.length - 1)) * DAY),
+        price,
+      }));
+
+      const money = new Intl.NumberFormat("en-PH", {
+        style: "currency",
+        currency: "PHP",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      const axisMoney = new Intl.NumberFormat("en-PH", {
+        style: "currency",
+        currency: "PHP",
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      });
+      const dayMonth = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", timeZone: "UTC" });
+      const fullDate = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "UTC" });
+
+      const chart = document.getElementById("chart");
+      const tip = chart.querySelector(".tip");
+      const readout = document.getElementById("readout");
+      const countLabel = document.getElementById("reportCount");
+      let range = 30;
+      let index = 0;
+      let lastWidth = 0;
+      let pendingFrame = 0;
+
+      function visible() {
+        const last = points.at(-1).date.getTime();
+        return range ? points.filter((p) => p.date.getTime() >= last - (range - 1) * DAY) : points;
+      }
+
+      function niceTicks(min, max) {
+        const span = max - min || Math.max(0.04, Math.abs(min) * 0.1);
+        const raw = span / 4;
+        const scale = 10 ** Math.floor(Math.log10(raw));
+        const step =
+          Math.max(0.0001, [1, 2, 2.5, 5, 10].find((n) => n * scale >= raw) * scale);
+        const lo = Math.max(0, Math.floor((min - span * 0.08) / step) * step);
+        const hi = Math.ceil((max + span * 0.08) / step) * step;
+        const ticks = [];
+        for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Number(v.toFixed(4)));
+        return { lo, hi, ticks };
+      }
+
+      function render() {
+        const series = visible();
+        if (series.length < 2) {
+          chart.querySelector("svg")?.remove();
+          tip.hidden = true;
+          readout.textContent = "";
+          countLabel.textContent = `${series.length} report${series.length === 1 ? "" : "s"}`;
+          return;
+        }
+        const W = Math.max(240, chart.clientWidth || 900);
+        const H = Math.round(Math.min(360, Math.max(236, W * 0.33)));
+        const L = 14;
+        const T = 16;
+        const B = 38;
+        const prices = series.map((p) => p.price);
+        const { lo, hi, ticks } = niceTicks(Math.min(...prices), Math.max(...prices));
+        const tagText = money.format(series.at(-1).price);
+        const R = Math.max(
+          56,
+          ...ticks.map((v) => axisMoney.format(v).length * 6.4 + 18),
+          tagText.length * 6.4 + 26,
+        );
+        const x = (i) => L + (i / (series.length - 1)) * (W - L - R);
+        const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
+        const last = series.at(-1);
+        const lastY = y(last.price);
+        const lastUp = series.at(-2) ? last.price >= series.at(-2).price : true;
+
+        const grid = ticks
+          .map((v) => {
+            const ty = y(v);
+            const nearTag = Math.abs(ty - lastY) < 16;
+            return (
+              `<line x1="${L}" x2="${W - R}" y1="${ty}" y2="${ty}"/>` +
+              (nearTag
+                ? ""
+                : `<text x="${W - R + 8}" y="${ty}" dominant-baseline="middle">${axisMoney.format(v)}</text>`)
+            );
+          })
+          .join("");
+
+        const labels = (() => {
+          const count = Math.max(2, Math.min(series.length, Math.floor((W - L - R) / 72) + 1));
+          const out = [];
+          for (let i = 0; i < count; i++) {
+            const at = Math.round((i / (count - 1)) * (series.length - 1));
+            if (!out.includes(at)) out.push(at);
+          }
+          return out
+            .map((i) => {
+              const anchor = i === 0 ? "start" : i === series.length - 1 ? "end" : "middle";
+              return `<text x="${x(i)}" y="${H - 10}" text-anchor="${anchor}">${dayMonth.format(series[i].date)}</text>`;
+            })
+            .join("");
+        })();
+
+        const reportTicks = series
+          .map(
+            (_, i) =>
+              `<line class="axis-tick" x1="${x(i)}" x2="${x(i)}" y1="${H - B + 6}" y2="${H - B + 10}"/>`,
+          )
+          .join("");
+
+        const slot = (W - L - R) / (series.length - 1);
+        const body = Math.max(3, Math.min(8, slot * 0.4));
+        const cap = body + 5;
+        const candles = series
+          .slice(1)
+          .map((p, i) => {
+            const open = series[i].price;
+            const top = Math.min(y(open), y(p.price));
+            const height = Math.max(1.5, Math.abs(y(p.price) - y(open)));
+            const cx = x(i + 1);
+            return `<g class="candle ${p.price >= open ? "up" : "down"}"><rect x="${(cx - body / 2).toFixed(2)}" y="${top.toFixed(2)}" width="${body.toFixed(2)}" height="${height.toFixed(2)}" rx="1.5"/><line class="cap" x1="${(cx - cap / 2).toFixed(2)}" x2="${(cx + cap / 2).toFixed(2)}" y1="${y(p.price).toFixed(2)}" y2="${y(p.price).toFixed(2)}"/></g>`;
+          })
+          .join("");
+
+
+        const tagW = R - 14;
+        const tag = `<g class="last ${lastUp ? "up" : "down"}"><rect x="${W - R + 6}" y="${(lastY - 9).toFixed(2)}" width="${tagW}" height="18" rx="4"/><text x="${W - R + 12}" y="${lastY}" dominant-baseline="middle">${money.format(last.price)}</text></g>`;
+
+        const cross = `<g class="cross" hidden><line y1="${T}" y2="${H - B}"/><circle r="4"/></g>`;
+
+        chart.querySelector("svg")?.remove();
+        chart.insertAdjacentHTML(
+          "afterbegin",
+          `<svg viewBox="0 0 ${W} ${H}" tabindex="0" role="img"
+            aria-label="NCR retail pineapple price, ${series.length} reports from ${dayMonth.format(series[0].date)} to ${dayMonth.format(last.date)}, latest ${money.format(last.price)} per kilogram">
+            <g class="grid" aria-hidden="true">${grid}</g>
+            <g aria-hidden="true">${reportTicks}${labels}${candles}${tag}</g>
+            ${cross}
+            <rect x="0" y="0" width="${W}" height="${H}" fill="transparent" class="hit"/>
+          </svg>`,
+        );
+        index = series.length - 1;
+        countLabel.textContent = `${series.length} reports`;
+        bindPointer(series, x, y, W);
+      }
+
+      function placeTip(series, i, x, W, announce) {
+        tip.innerHTML = `<b>${fullDate.format(series[i].date)}</b><span>${money.format(series[i].price)} / kg</span>`;
+        tip.hidden = false;
+        const box = chart.clientWidth;
+        const half = tip.offsetWidth / 2 + 6;
+        const px = (x(i) / W) * box;
+        const at = box <= half * 2 ? box / 2 : Math.min(Math.max(px, half), box - half);
+        tip.style.left = `${at}px`;
+        if (announce)
+          readout.textContent = `${fullDate.format(series[i].date)}: ${money.format(series[i].price)} per kilogram`;
+      }
+
+      function bindPointer(series, x, y, W) {
+        const svg = chart.querySelector("svg");
+        const cross = svg.querySelector(".cross");
+        const line = cross.querySelector("line");
+        const dot = cross.querySelector("circle");
+        const nearest = (clientX) => {
+          const rect = svg.getBoundingClientRect();
+          const vx = ((clientX - rect.left) / rect.width) * W;
+          let best = 0;
+          for (let i = 1; i < series.length; i++)
+            if (Math.abs(x(i) - vx) < Math.abs(x(best) - vx)) best = i;
+          return best;
+        };
+        const show = (i, announce = false) => {
+          if (i === index && !tip.hidden) return;
+          index = i;
+          cross.removeAttribute("hidden");
+          line.setAttribute("x1", x(i));
+          line.setAttribute("x2", x(i));
+          dot.setAttribute("cx", x(i));
+          dot.setAttribute("cy", y(series[i].price));
+          const prev = series[i - 1];
+          dot.style.fill = prev && series[i].price < prev.price ? "var(--down)" : "var(--up)";
+          placeTip(series, i, x, W, announce);
+        };
+        const hide = () => {
+          cross.setAttribute("hidden", "");
+          tip.hidden = true;
+        };
+        svg.addEventListener("pointermove", (event) => show(nearest(event.clientX)));
+        svg.addEventListener("pointerdown", (event) => {
+          if (event.pointerType === "touch") svg.setPointerCapture(event.pointerId);
+          show(nearest(event.clientX));
+        });
+        svg.addEventListener("pointerleave", (event) => {
+          if (event.pointerType !== "touch") hide();
+        });
+        svg.addEventListener("pointercancel", hide);
+        svg.addEventListener("blur", hide);
+        svg.addEventListener("keydown", (event) => {
+          const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+          if (step) show(Math.min(series.length - 1, Math.max(0, index + step)), true);
+          else if (event.key === "Home") show(0, true);
+          else if (event.key === "End") show(series.length - 1, true);
+          else if (event.key === "Escape") hide();
+          else return;
+          event.preventDefault();
+        });
+      }
+
+      document.getElementById("seg").addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        range = Number(button.dataset.days);
+        for (const b of document.querySelectorAll("#seg button"))
+          b.setAttribute("aria-pressed", String(b === button));
+        tip.hidden = true;
+        render();
+      });
+
+      new ResizeObserver(() => requestAnimationFrame(render)).observe(chart);
+      render();
+    </script>
+  </body>
+</html>

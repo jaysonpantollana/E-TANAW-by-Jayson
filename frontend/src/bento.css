@@ -22,57 +22,34 @@
     0 18px 46px -26px #000000b3;
 }
 
-/* A quiet ambient field behind the workspace pages, so the frosted surfaces
-   have something to refract. It stays neutral: the accents only tint it. */
+/* Workspace pages sit on the plain surface; no ambient tint behind them. */
 .page:not(#home) {
   position: relative;
   isolation: isolate;
 }
-.page:not(#home)::before {
-  content: "";
-  position: absolute;
-  inset: -1rem 0;
+
+/* Ribbon backdrop (src/ribbons.ts): one fixed WebGL canvas behind the page.
+   It fades in on the workspace pages and stays out of Home, whose hero has
+   its own contour field. */
+.ribbons {
+  position: fixed;
+  inset: 0;
   z-index: -1;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  background:
-    radial-gradient(
-      55rem 32rem at 8% -6%,
-      color-mix(in srgb, var(--accent) 8%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      44rem 30rem at 94% 4%,
-      color-mix(in srgb, var(--gold) 7%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      64rem 40rem at 50% 112%,
-      color-mix(in srgb, var(--accent) 5%, transparent),
-      transparent 75%
-    );
+  opacity: 0;
+  transition: opacity 0.8s ease;
 }
-:root[data-theme="dark"] .page:not(#home)::before {
-  background:
-    radial-gradient(
-      55rem 32rem at 8% -6%,
-      color-mix(in srgb, var(--accent) 11%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      44rem 30rem at 94% 4%,
-      color-mix(in srgb, var(--gold) 8%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      64rem 40rem at 50% 112%,
-      color-mix(in srgb, var(--accent) 7%, transparent),
-      transparent 75%
-    );
+body:not([data-page="home"]) .ribbons {
+  opacity: 1;
 }
 
 /* Frosted glass cards. */
 .page:not(#home) .card,
-.page:not(#home) dialog {
+.page:not(#home) dialog,
+.page:not(#home) .slot,
+.page:not(#home) .mapwrap {
   border-radius: var(--card-radius);
   background: var(--glass);
   border: 1px solid var(--glass-line);
@@ -81,6 +58,15 @@
     inset 0 1px 0 var(--glass-hi);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+}
+
+/* Nested tiles keep the same material so no opaque panel breaks the glass. */
+.page:not(#home) :is(.wx > div, .wt, #fc > div, .twin-tile) {
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
 }
 
 /* Keep the existing category tints, layered over the glass instead of flat. */
@@ -166,13 +152,18 @@
 /* Fallbacks for transparency and contrast preferences. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .page:not(#home) .card,
-  .page:not(#home) dialog {
+  .page:not(#home) dialog,
+  .page:not(#home) .slot,
+  .page:not(#home) .mapwrap {
     background: var(--surface);
   }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .page:not(#home) .card,
-  .page:not(#home) dialog {
+  .page:not(#home) dialog,
+  .page:not(#home) .slot,
+  .page:not(#home) .mapwrap,
+  .page:not(#home) :is(.wx > div, .wt, #fc > div, .twin-tile) {
     background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

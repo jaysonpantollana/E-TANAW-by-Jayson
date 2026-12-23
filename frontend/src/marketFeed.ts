@@ -7,8 +7,8 @@ export function marketFeed(
 ) {
   let pending = false;
   let nextCheck = 0;
-  return async function refresh() {
-    if (pending || Date.now() < nextCheck) return;
+  return async function refresh(force = false) {
+    if (pending || (!force && Date.now() < nextCheck)) return;
     pending = true;
     let retry = 60;
     try {

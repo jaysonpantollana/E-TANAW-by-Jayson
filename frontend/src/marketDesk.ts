@@ -151,6 +151,8 @@ const price = marketFeed(
     retail = report;
     retailStale = headers.get("X-Data-Stale") === "true";
     renderRetail();
+    // Without an archive, the latest report still deserves a plot.
+    if (source.value === "da" && !snapshots.get("da")?.data?.series.length) renderDesk();
   },
   () => {
     retailStale = true;
@@ -270,8 +272,7 @@ function renderBoard(series: Series[], data: History, money: Intl.NumberFormat) 
     `<table><caption class="desk-sr">Latest price per market</caption><thead><tr><th>Market</th><th class="n">${escapeHtml(data.currency)}/${escapeHtml(data.unit)}</th><th class="n">Change</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
-function renderPlot() {
-  const data = snapshots.get(source.value)?.data;
+function renderPlot(data = snapshots.get(source.value)?.data) {
   if (!data?.series.length) return;
   const series = selectedSeries(data);
   if (!series.length) return;
@@ -295,13 +296,30 @@ function renderPlot() {
   renderChart(visible, money, monthly, label);
 }
 
+// The retail report carries today's print and often yesterday's, so the chart
+// can still show a trend while the history archive is unreachable.
+function retailHistory(): History | undefined {
+  if (!retail) return undefined;
+  const series = retail.prices
+    .map((q) => {
+      const points: Point[] = q.previous && validPoint(q.previous) ? [{ ...q.previous }] : [];
+      points.push({ date: retail!.lastUpdated, price: q.price });
+      return { region: q.region, variety: q.variety, points };
+    })
+    .filter((s) => s.points.length);
+  return series.length ? { currency: "PHP", unit: "kg", series } : undefined;
+}
+
 function renderDesk() {
   const snapshot = snapshots.get(source.value);
-  const data = snapshot?.data;
+  let data = snapshot?.data;
+  const fallback = !data?.series.length && source.value === "da" ? retailHistory() : undefined;
+  if (fallback) data = fallback;
   const status = $("deskStatus");
   const warnings = [];
   if (snapshot?.stale && data) warnings.push("History update failed. Showing saved data.");
   if (snapshot?.loading) warnings.push("Loading earlier reports…");
+  if (fallback) warnings.push("Showing the latest report only. Earlier history is unavailable.");
   status.textContent = warnings.join(" ");
   status.hidden = !warnings.length;
   status.classList.toggle("feed-notice", !!snapshot?.stale);
@@ -345,7 +363,7 @@ function renderDesk() {
     $("benchmarkPrice").innerHTML = `<div class="quotes">${rows.join("")}</div>`;
     rollAll($("benchmarkPrice"));
   }
-  renderPlot();
+  renderPlot(data);
   renderBoard(series, data, money);
 }
 
@@ -367,6 +385,15 @@ export function showMarketDesk() {
 
 source.onchange = switchSource;
 market.onchange = renderDesk;
+// Force the feeds past their cache window so "Refresh" always asks the server
+// for the newest report and history it holds.
+$("deskRefresh").onclick = () => {
+  void price(true);
+  void providers(true);
+  const feed = historyFeeds.get(source.value);
+  if (feed) void feed(true);
+  else loadHistory();
+};
 showSource();
 renderRanges();
 renderRetail();

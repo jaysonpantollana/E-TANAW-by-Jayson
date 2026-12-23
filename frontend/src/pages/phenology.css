@@ -252,13 +252,12 @@
 #phenology #fc > div {
   padding: 0.5rem 0.6rem;
   border-radius: 0.6rem;
-  background: var(--bg);
 }
 
 #phenology #fc > div:first-child {
   grid-column: 1/-1;
   padding: 0.65rem 0.7rem;
-  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
 }
 

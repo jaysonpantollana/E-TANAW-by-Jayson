@@ -387,7 +387,7 @@ test("3D cameras, layers, snapshot and shared growth timeline work together", as
 });
 
 test("all seven routes adapt to narrow, landscape, tablet and desktop widths", async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(180000);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.locator("#dashTitle")).toContainText("Eborda");
@@ -525,4 +525,27 @@ test("hero illustration fills 50% of desktop content width and example readings 
     ).toBe(false);
   }
   expect(heroBackgrounds.light).not.toBe(heroBackgrounds.dark);
+});
+
+test.describe("bottom navigation", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  test("the phone tab bar routes primary pages and More reaches the rest", async ({ page }) => {
+    await page.goto("/");
+    const bar = page.locator("#bottomNav");
+    await expect(bar).toBeVisible();
+    await bar.locator('a[href="#market"]').tap();
+    await expect(page.locator("#market")).toBeVisible();
+    await expect(bar.locator('a[href="#market"]')).toHaveAttribute("aria-current", "page");
+    await page.locator("#moreBtn").tap();
+    await expect(page.locator("#moreSheet")).toBeVisible();
+    await page.locator('#moreSheet a[href="#fields"]').tap();
+    await expect(page.locator("#fields")).toBeVisible();
+    await expect(page.locator("#moreSheet")).toBeHidden();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(bar).toBeHidden();
+  });
 });

@@ -48,6 +48,39 @@
   background: var(--bg);
 }
 
+#market .desk-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+#market #deskRefresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.55rem;
+  height: 2.55rem;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+}
+
+#market #deskRefresh:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+#market #deskRefresh svg {
+  transition: transform 0.3s;
+}
+
+#market #deskRefresh:active svg {
+  transform: rotate(-180deg);
+}
+
 /* Quote band: the price reads as the headline, the range sits beside it. */
 #market .desk-band {
   display: grid;
@@ -400,9 +433,13 @@
   #market .desk-head {
     align-items: flex-start;
   }
+  #market .desk-head-actions {
+    flex: 1 1 100%;
+  }
   #market .desk-head select {
     max-width: 100%;
     width: 100%;
+    flex: 1;
   }
   #market .desk-controls .seg {
     width: 100%;

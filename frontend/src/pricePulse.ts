@@ -1,0 +1,89 @@
+import { $, escapeHtml } from "./dom";
+import { marketFeed } from "./marketFeed";
+import { dateLabel, seriesName, type Series } from "./marketChart";
+
+type History = { currency: string; unit: string; series: Series[] };
+
+const target = $("dashPrice");
+const peso = new Intl.NumberFormat("en-PH", {
+  style: "currency",
+  currency: "PHP",
+  maximumFractionDigits: 2,
+});
+
+// A compact candle strip for the dashboard. It follows the same rule as the
+// Market chart: a candle's open is the previous report and its close is this
+// one, so the colour always means a real move between published prices.
+function spark(series: Series) {
+  const points = series.points.slice(-45);
+  const W = 600;
+  const H = 128;
+  const L = 8;
+  const R = 66;
+  const T = 12;
+  const B = 18;
+  const prices = points.map((p) => p.price);
+  let min = Math.min(...prices);
+  let max = Math.max(...prices);
+  if (min === max) {
+    min -= 1;
+    max += 1;
+  }
+  const pad = (max - min) * 0.14;
+  min -= pad;
+  max += pad;
+  const x = (i: number) => L + (points.length <= 1 ? 0 : (i / (points.length - 1)) * (W - L - R));
+  const y = (v: number) => T + ((max - v) / (max - min)) * (H - T - B);
+  const slot = points.length > 1 ? (W - L - R) / (points.length - 1) : 20;
+  const body = Math.max(2.5, Math.min(10, slot * 0.55));
+  const candles = points
+    .slice(1)
+    .map((p, i) => {
+      const open = points[i].price;
+      const top = Math.min(y(open), y(p.price));
+      const height = Math.max(1.2, Math.abs(y(p.price) - y(open)));
+      return `<rect class="${p.price >= open ? "up" : "down"}" x="${x(i + 1) - body / 2}" y="${top}" width="${body}" height="${height}" rx="1"/>`;
+    })
+    .join("");
+  const last = points.at(-1)!;
+  const previous = points.at(-2);
+  const dir = !previous || last.price >= previous.price ? "up" : "down";
+  const axis = [max, min]
+    .map(
+      (v) =>
+        `<text class="axis" x="${W - R + 8}" y="${y(v)}" dominant-baseline="middle">${escapeHtml(peso.format(v))}</text>`,
+    )
+    .join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(seriesName(series))} price, ${points.length} reports, latest ${escapeHtml(peso.format(last.price))}">${candles}${axis}<g class="last ${dir}"><rect x="${W - R + 4}" y="${y(last.price) - 8}" width="${R - 10}" height="16" rx="3"/><text x="${W - R + 8}" y="${y(last.price)}" dominant-baseline="middle">${escapeHtml(peso.format(last.price))}</text></g></svg>`;
+}
+
+function render(data: History) {
+  const series = data.series.find((s) => s.points.length);
+  if (!series) {
+    target.innerHTML = '<p class="mute">No published prices yet.</p>';
+    return;
+  }
+  const points = series.points;
+  const last = points.at(-1)!;
+  const previous = points.at(-2);
+  const delta = previous ? ((last.price - previous.price) / previous.price) * 100 : 0;
+  target.innerHTML = `<div class="pp-top"><span class="pp-name">${escapeHtml(seriesName(series))}</span><strong>${escapeHtml(peso.format(last.price))}<small>/${escapeHtml(data.unit)}</small></strong><span class="pp-change ${delta >= 0 ? "up" : "down"}">${previous ? `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}%` : "Latest report"}</span></div>${spark(series)}<p class="pp-foot">${escapeHtml(dateLabel(points[0].date, false))} – ${escapeHtml(dateLabel(last.date, false))} · ${points.length} reports</p>`;
+}
+
+const history = marketFeed(
+  "/api/pineapple-history?days=90",
+  (raw) => {
+    const data = raw as History;
+    if (!data?.series?.length) throw new Error("No price history");
+    render(data);
+  },
+  () => {
+    if (!target.children.length)
+      target.innerHTML =
+        '<p class="mute">Price history is temporarily unavailable. <a href="#market">Open Market &amp; ROI</a>.</p>';
+  },
+);
+
+export function showPricePulse() {
+  void history();
+}

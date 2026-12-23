@@ -51,6 +51,7 @@ import { $, $$, api, toast, message, escapeHtml, cssVar } from "./dom";
 import { resetRoll, rollAll, rollNumber } from "./countUp";
 import { renderMarket } from "./market";
 import { showMarketBrief } from "./marketBrief";
+import { showPricePulse } from "./pricePulse";
 import { PM, pmIndex, pmQueue, pmReset, renderHealthSide, renderNdviInfo, showPineapple } from "./health";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -140,6 +141,17 @@ function route(fromNav = false) {
     if (active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  // The phone tab bar mirrors the primary navigation; the two routes in the
+  // More sheet light up the More tab instead.
+  $$<HTMLAnchorElement>("#bottomNav a").forEach((a) => {
+    const active = a.hash === "#" + p;
+    a.classList.toggle("on", active);
+    if (active) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  document
+    .getElementById("moreBtn")
+    ?.classList.toggle("on", p === "phenology" || p === "fields");
   scheduleThumb(lastPage !== "");
   document.body.dataset.page = p;
   // Entering a different page starts its readouts from zero so the rolling
@@ -155,6 +167,7 @@ function route(fromNav = false) {
     $("marketPrompt").hidden = !!S.cur || loadingField;
     showMarketBrief();
   }
+  if (p === "dashboard") showPricePulse();
   if (!loading) {
     if (p === "twin") attach($("slotTwin"));
     if (p === "phenology") attach($("slotPheno"));
