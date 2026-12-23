@@ -565,7 +565,7 @@ function renderWxBar() {
         ["Soil moisture", sm == null ? "n/a" : fmt(sm * 100) + "%", sl],
         ["Soil temp", w.soilT == null ? "n/a" : w.soilT + "°C", "surface"],
       ]
-        .map(([k, v, x]) => `<div class="wt"><small>${k}</small><b data-roll="${k}">${v}</b><em>${x}</em></div>`)
+        .map(([k, v, x]) => `<div class="wt"><small>${escapeHtml(k)}</small><b data-roll="${escapeHtml(k)}">${escapeHtml(v)}</b><em>${escapeHtml(x)}</em></div>`)
         .join("")
     : '<div class="mute">Live weather unavailable. Check your connection.</div>';
   rollAll($("wxTiles"));
@@ -846,7 +846,7 @@ function renderAll() {
         ["Soil moisture (model)", soil],
         ["Crop vigour (NDVI mean)", S.ndvi ? (S.ndvi.scenes[0]?.mean ?? "–") : "simulated"],
       ]
-        .map(([k, v]) => `<div><small>${k}</small><b data-roll="${k}">${v}</b></div>`)
+        .map(([k, v]) => `<div><small>${escapeHtml(k)}</small><b data-roll="${escapeHtml(k)}">${escapeHtml(v)}</b></div>`)
         .join("")
     : '<div class="mute">Weather unavailable</div>';
   rollAll($("live"));
@@ -854,7 +854,7 @@ function renderAll() {
     ? w.daily.time
         .map(
           (t, i) =>
-            `<div><small>${new Date(t).toDateString().slice(0, 10)}</small><br><b>${w.daily.temperature_2m_max[i]}°</b><br><small>${w.daily.precipitation_sum[i]} mm</small></div>`,
+            `<div><small>${new Date(t).toDateString().slice(0, 10)}</small><br><b>${escapeHtml(w.daily.temperature_2m_max[i])}°</b><br><small>${escapeHtml(w.daily.precipitation_sum[i])} mm</small></div>`,
         )
         .join("")
     : '<span class="mute">Weather unavailable</span>';

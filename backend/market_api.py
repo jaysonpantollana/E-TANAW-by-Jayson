@@ -4,6 +4,7 @@ import json
 import logging
 import math
 import os
+import tempfile
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -28,8 +29,12 @@ from backend.market_sources import (
 router = APIRouter(prefix="/api", tags=["market"])
 log = logging.getLogger(__name__)
 CACHE = Path(
-    os.getenv(
-        "PINETWIN_MARKET_CACHE", Path(__file__).resolve().parents[1] / ".market-cache"
+    os.getenv("PINETWIN_MARKET_CACHE")
+    or (
+        # Vercel functions are read-only except /tmp; the repo dir cannot be written.
+        Path(tempfile.gettempdir()) / "pinetwin-market"
+        if os.getenv("VERCEL")
+        else Path(__file__).resolve().parents[1] / ".market-cache"
     )
 )
 TTLS = {

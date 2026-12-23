@@ -549,3 +549,18 @@ test.describe("bottom navigation", () => {
     await expect(bar).toBeHidden();
   });
 });
+
+test("how it works collapses into a phone accordion and reopens on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+  await expect(page.locator("#dashTitle")).toContainText("Eborda");
+  const steps = page.locator("#how details");
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0)).not.toHaveAttribute("open", "");
+  await steps.nth(1).locator("summary").click();
+  await expect(steps.nth(0)).not.toHaveAttribute("open", "");
+  await expect(steps.nth(1)).toHaveAttribute("open", "");
+  await expect(steps.nth(1).locator("p")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (let i = 0; i < 3; i++) await expect(steps.nth(i)).toHaveAttribute("open", "");
+});

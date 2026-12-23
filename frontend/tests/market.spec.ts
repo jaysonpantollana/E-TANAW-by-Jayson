@@ -362,3 +362,25 @@ test.describe("mobile chart", () => {
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
   });
 });
+
+test("the legend filters the candle series without removing the comparison lines", async ({ page }) => {
+  await page.goto("/#market");
+  const chart = page.locator("#deskChart");
+  const filters = chart.locator(".desk-filter");
+  const lines = chart.locator(".desk-line");
+  const ohlcName = chart.locator(".desk-ohlc b");
+  await expect(filters).toHaveCount(2);
+  await expect(filters.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "false");
+  await expect(lines).toHaveCount(2);
+  expect(await chart.locator(".desk-candle").count()).toBeGreaterThan(0);
+  await filters.nth(1).click();
+  await expect(filters.first()).toHaveAttribute("aria-pressed", "false");
+  await expect(filters.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(ohlcName).toContainText("Region XII");
+  expect(await chart.locator(".desk-candle").count()).toBeGreaterThan(0);
+  await expect(lines).toHaveCount(2);
+  await filters.first().click();
+  await expect(ohlcName).toContainText("NCR");
+  await expect(lines).toHaveCount(2);
+});

@@ -650,8 +650,8 @@
             </p>
           </div>
           <div class="meta">
-            <p style="margin: 0">Last updated <time datetime="2026-12-22">Dec 22, 2026</time></p>
-            <p style="margin: 0"><b id="reportCount">29 reports</b><span class="sep">·</span>PHP/kg</p>
+            <p>Last updated <time datetime="2026-12-22">Dec 22, 2026</time></p>
+            <p><b id="reportCount">29 reports</b><span class="sep">·</span>PHP/kg</p>
           </div>
         </div>
 
@@ -712,7 +712,7 @@
 
       const countLabel = document.getElementById("reportCount");
       let range = 30;
-      let index = 0;
+      let index = points.length - 1;
       let lastWidth = 0;
       let pendingFrame = 0;
 
@@ -914,7 +914,6 @@
           if (step) show(Math.min(series.length - 1, Math.max(0, index + step)));
           else if (event.key === "Home") show(0);
           else if (event.key === "End") show(series.length - 1);
-          else if (event.key === "Escape") hide();
           else return;
           event.preventDefault();
         });

@@ -755,7 +755,15 @@ figure {
   display: block;
 }
 .how-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
   margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+.how-head h2 {
+  margin-bottom: 0;
 }
 #how h2 {
   margin-bottom: 0.8rem;
@@ -870,15 +878,6 @@ figure {
 #how h3 {
   margin-bottom: 0.6rem;
 }
-#how details {
-  display: block;
-}
-#how summary {
-  list-style: none;
-}
-#how summary::-webkit-details-marker {
-  display: none;
-}
 #how summary h3 {
   margin: 0;
 }
@@ -923,6 +922,12 @@ figure {
     padding: 1rem 1rem 1rem calc(1rem + 3rem);
     border-radius: 1rem;
     cursor: pointer;
+  }
+  #how summary {
+    list-style: none;
+  }
+  #how summary::-webkit-details-marker {
+    display: none;
   }
   #how summary:focus-visible {
     outline: 2px solid var(--accent);

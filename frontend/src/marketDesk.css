@@ -61,19 +61,41 @@
 }
 .desk-chart {
   position: relative;
+  isolation: isolate;
+  /* Comparison series: app accent, gold, muted violet, muted blue. */
   --s1: var(--accent);
-  --s2: #b07d00;
-  --s3: #7546b1;
-  --s4: #1e67ac;
-  /* The plot is a trading terminal in both app themes: a deep navy field keeps
-     the candles legible and gives the price desk its own identity. */
-  --chart-bg: #0b1a2c;
-  --chart-border: #1d3a58;
-  --chart-grid: #17304a;
-  --chart-axis: #93aec9;
-  --chart-up: #2ecc71;
-  --chart-down: #ff5a5f;
-  --chart-cross: #c9d8e8;
+  --s2: #a87d00;
+  --s3: #6f5aa8;
+  --s4: #3a6f9e;
+  /* The plot is a frosted instrument pane that follows the app theme. */
+  --chart-surface-top: color-mix(in srgb, var(--surface) 62%, transparent);
+  --chart-surface: color-mix(in srgb, var(--surface) 45%, transparent);
+  --chart-grid: color-mix(in srgb, var(--ink) 9%, transparent);
+  --chart-axis: var(--muted);
+  --chart-up: #157a45;
+  --chart-down: #b3372c;
+  --chart-on-tag: #ffffff;
+  --chart-cross: color-mix(in srgb, var(--ink) 55%, transparent);
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--glass-line);
+  background: linear-gradient(180deg, var(--chart-surface-top), var(--chart-surface));
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    0 12px 32px -28px #00000059;
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  backdrop-filter: blur(28px) saturate(150%);
+}
+.desk-chart::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 60% at 0% 0%, var(--glass-hi), transparent 62%),
+    radial-gradient(120% 70% at 100% 100%, #0000000d, transparent 60%);
 }
 .desk-chart > svg {
   display: block;
@@ -81,9 +103,9 @@
   height: auto;
   cursor: crosshair;
   touch-action: pan-y;
-  border-radius: 0.5rem;
-  background: var(--chart-bg);
-  border: 1px solid var(--chart-border);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .desk-chart > svg:focus-visible {
   outline: 3px solid var(--accent);
@@ -92,6 +114,7 @@
 .desk-grid line {
   stroke: var(--chart-grid);
   stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 .desk-chart > svg text {
   font-size: 11px;
@@ -104,11 +127,40 @@
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.desk-chart.is-candles .desk-line {
-  opacity: 0.16;
+.desk-chart.is-candles .desk-line,
+.desk-chart.is-candles .desk-dot {
+  opacity: 0;
 }
 .desk-chart.is-candles .desk-area {
   display: none;
+}
+.desk-candles {
+  transform-origin: 50% 100%;
+  animation: desk-candles-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes desk-candles-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.desk-lastline {
+  stroke: color-mix(in srgb, var(--ink) 22%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+.desk-lastline line {
+  stroke: inherit;
+  stroke-width: inherit;
+  stroke-dasharray: inherit;
+}
+.desk-axis,
+.desk-axis line {
+  fill: none;
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 .desk-candle.up {
   color: var(--chart-up);
@@ -118,8 +170,14 @@
 }
 .desk-candle rect {
   fill: currentColor;
-  stroke: currentColor;
-  stroke-width: 0.5;
+  stroke: none;
+}
+/* Both directions are solid bodies: the hue carries the direction, and the
+   OHLC header and readout repeat it as signed numbers. */
+.desk-candle.up rect,
+.desk-candle.down rect {
+  fill: currentColor;
+  stroke: none;
 }
 .desk-last.up rect {
   fill: var(--chart-up);
@@ -128,42 +186,63 @@
   fill: var(--chart-down);
 }
 .desk-chart > svg .desk-last text {
-  fill: #06131f;
+  fill: var(--chart-on-tag);
   font-weight: 650;
   font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
 }
 .desk-ohlc {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.3rem 0.9rem;
-  padding: 0.35rem 0.2rem 0.7rem;
-  font-size: 0.8rem;
+  gap: 0.25rem 0.9rem;
+  padding: 0 0 0.75rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
-.desk-ohlc b {
+.desk-ohlc > b {
   color: var(--ink);
-  font-size: 0.86rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.desk-ohlc > span {
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
 .desk-ohlc dl {
   display: flex;
-  gap: 0.4rem;
+  align-items: baseline;
+  gap: 0.5rem;
   margin: 0;
 }
 .desk-ohlc dt {
-  font-size: 0.7rem;
+  font-size: 10px;
+  font-weight: 500;
   color: var(--muted);
+  letter-spacing: 0.02em;
 }
 .desk-ohlc dd {
   margin: 0;
   color: var(--ink);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.desk-ohlc strong {
+  margin-left: auto;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .desk-ohlc strong.up {
-  color: #137341;
+  color: #0f6b3c;
+  background: color-mix(in srgb, var(--chart-up) 14%, transparent);
 }
 .desk-ohlc strong.down {
-  color: var(--danger);
+  color: var(--chart-down);
+  background: color-mix(in srgb, var(--chart-down) 12%, transparent);
 }
 
 .desk-swatch {
@@ -187,10 +266,14 @@
   min-width: min(10rem, 100%);
   max-width: min(22rem, 100%);
   padding: 0.5rem 0.75rem;
-  border-radius: 0.6rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  border: 1px solid var(--glass-line);
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    0 10px 28px -18px #0000004d;
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
   font-size: 0.8125rem;
   pointer-events: none;
 }
@@ -213,9 +296,17 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.desk-tip > span.is-active {
+  color: var(--ink);
+}
+.desk-tip > span:not(.is-active) {
+  color: var(--muted);
+}
 .desk-tip > span b {
   margin-left: auto;
+  min-width: 4.5ch;
   padding-left: 0.75rem;
+  text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -296,11 +387,11 @@
 .desk-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: 0.5rem 1.25rem;
   margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .desk-legend li {
@@ -310,6 +401,40 @@
 }
 .desk-legend svg {
   flex: none;
+}
+.desk-filter {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  margin: -0.25rem -0.5rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font: inherit;
+  color: var(--muted);
+  cursor: pointer;
+  min-height: 32px;
+  max-width: 100%;
+  text-align: left;
+}
+.desk-filter:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
+}
+.desk-filter[aria-pressed="true"] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  border-color: var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+}
+.desk-filter[aria-pressed="false"] .desk-swatch {
+  opacity: 0.8;
+}
+.desk-filter:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .desk-sr {
   position: absolute;
@@ -322,6 +447,24 @@
   white-space: nowrap;
 }
 @container (max-width:28rem) {
+  .desk-legend {
+    font-size: 0.75rem;
+    gap: 0.25rem 0.75rem;
+  }
+  .desk-legend li {
+    min-width: 0;
+  }
+  .desk-filter {
+    white-space: normal;
+  }
+  .desk-ohlc dl {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 0.25rem 0.5rem;
+  }
+  .desk-ohlc strong {
+    margin-left: 0;
+  }
   .desk select {
     font-size: 1rem;
     width: 100%;
@@ -381,21 +524,99 @@
   .seg button {
     min-height: 2.75rem;
   }
+  .desk-filter {
+    min-height: 44px;
+  }
 }
 :root[data-theme="dark"] .desk-chart {
   --s2: #f5c542;
   --s3: #cda1f6;
   --s4: #84bbf2;
+  --chart-surface-top: color-mix(in srgb, var(--surface) 72%, transparent);
+  --chart-surface: color-mix(in srgb, var(--surface) 55%, transparent);
+  --chart-grid: color-mix(in srgb, var(--ink) 13%, transparent);
+  --chart-axis: var(--muted);
+  --chart-up: #5fd394;
+  --chart-down: #ff8a80;
+  --chart-on-tag: #07130c;
+  --chart-cross: color-mix(in srgb, var(--ink) 55%, transparent);
 }
-:root[data-theme="dark"] .desk-up,
-:root[data-theme="dark"] .desk-ohlc strong.up {
+:root[data-theme="dark"] .desk-up {
   color: #5fd394;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-candles {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .desk-chart,
+  .desk-tip {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .desk-chart::before {
+    display: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .desk-chart,
+  .desk-tip {
+    background: var(--surface);
+  }
+  .desk-chart::before {
+    display: none;
+  }
 }
 @media (prefers-contrast: more) {
   .seg button[aria-pressed="true"] {
     outline: 1px solid;
   }
-  .desk-grid line {
+  .desk-chart {
+    border-color: var(--border);
+  }
+  .desk-grid line,
+  .desk-axis,
+  .desk-axis line {
     stroke: var(--border);
+  }
+  .desk-chart > svg text {
+    fill: var(--ink);
+  }
+}
+@media (forced-colors: active) {
+  .desk-chart {
+    background: Canvas;
+    border-color: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .desk-chart::before {
+    display: none;
+  }
+  .desk-chart > svg text {
+    fill: CanvasText;
+  }
+  .desk-grid line,
+  .desk-axis,
+  .desk-axis line {
+    stroke: GrayText;
+  }
+  .desk-candle.up rect {
+    fill: CanvasText;
+  }
+  .desk-candle.down rect {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .desk-last rect {
+    fill: Highlight;
+  }
+  .desk-last text {
+    fill: HighlightText;
+  }
+  .desk-ohlc strong {
+    border: 1px solid;
   }
 }

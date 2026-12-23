@@ -1,5 +1,10 @@
 import { $, escapeHtml } from "./dom";
 
+// The legend doubles as a filter: exactly one series is drawn as candles at a
+// time. The key lets a fresh set of series reset the choice to the first one.
+let activeSeries = 0;
+let activeSeriesKey = "";
+
 export type Point = { date: string; price: number };
 export type Series = { region: string; variety: string | null; points: Point[] };
 export const seriesName = (s: Pick<Series, "region" | "variety">) =>
@@ -47,10 +52,21 @@ export function renderChart(
 ) {
   const target = $("deskChart");
   const dates = [...new Set(series.flatMap((s) => s.points.map((p) => p.date)))].sort();
+  if (!dates.length) return;
+  const seriesKey = series.map(seriesName).join("|");
+  if (seriesKey !== activeSeriesKey) {
+    activeSeriesKey = seriesKey;
+    activeSeries = 0;
+  }
+  activeSeries = Math.min(Math.max(0, activeSeries), series.length - 1);
+  const active = series[activeSeries];
 
-  const W = Math.max(200, target.clientWidth || 760);
+  const cs = getComputedStyle(target);
+  const W = Math.max(200, target.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) || 760);
   const H = Math.round(Math.min(340, Math.max(232, W * 0.34)));
-  const prices = series.flatMap((s) => s.points.map((p) => p.price));
+  // Scale to the series actually drawn, so switching the legend filter fills
+  // the plot instead of leaving room for hidden series.
+  const prices = active.points.map((p) => p.price);
   const min = prices.reduce((a, b) => Math.min(a, b));
   const max = prices.reduce((a, b) => Math.max(a, b));
   // Round ticks to familiar steps without rounding the underlying observations.
@@ -88,70 +104,74 @@ export function renderChart(
       return `<text x="${px}" y="${H - 8}" text-anchor="${anchor}">${formatTick.format(Date.parse(date))}</text>`;
     })
     .join("");
+  // The pinned price tag owns the right scale at its own height, so the tick
+  // label it would cover is dropped rather than printed underneath it.
+  const lastPoint = active.points.at(-1)!;
+  const lastPrev = active.points.at(-2);
+  const lastDir = !lastPrev || lastPoint.price >= lastPrev.price ? "up" : "down";
+  const lastY = y(lastPoint.price);
+  const tagY = Math.min(H - B - 9, Math.max(T + 9, lastY));
   const grid = ticks
-    .map(
-      (v, i) =>
-        `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${W - R + 8}" y="${y(v)}" text-anchor="start" dominant-baseline="middle">${tickLabels[i]}</text>`,
-    )
+    .map((v, i) => {
+      const gy = y(v);
+      const label =
+        Math.abs(gy - tagY) < 11
+          ? ""
+          : `<text x="${W - R + 8}" y="${gy}" text-anchor="start" dominant-baseline="middle">${tickLabels[i]}</text>`;
+      return `<line x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/>${label}`;
+    })
     .join("");
 
-  const primary = series[0];
   const area =
-    !monthly && series.length === 1 && primary.points.length > 1
-      ? `<path class="desk-area" d="M${x(primary.points[0].date)},${H - B} ${primary.points
+    !monthly && series.length === 1 && active.points.length > 1
+      ? `<path class="desk-area" d="M${x(active.points[0].date)},${H - B} ${active.points
           .map((p) => `L${x(p.date)},${y(p.price)}`)
-          .join(" ")} L${x(primary.points[primary.points.length - 1].date)},${H - B} Z"/>`
+          .join(" ")} L${x(active.points[active.points.length - 1].date)},${H - B} Z"/>`
       : "";
-  const lines = series
-    .flatMap((s) => sequences(s.points, monthly).map((points) => ({ points, styleIndex: s.styleIndex })))
-    .map((s) => {
-      const i = s.styleIndex;
+  // Only the selected series is plotted. Comparison series stay in the legend
+  // (and in the data) but never add stray dots to the graph.
+  const lines = sequences(active.points, monthly)
+    .map((points) => {
+      const i = active.styleIndex;
       const color = `var(--s${(i % 4) + 1})`;
-      const dots =
-        s.points.length <= 12
-          ? s.points
-              .map((p) => `<circle cx="${x(p.date)}" cy="${y(p.price)}" r="3.2" style="fill:${color}"/>`)
-              .join("")
-          : `<circle cx="${x(s.points.at(-1)!.date)}" cy="${y(s.points.at(-1)!.price)}" r="4" style="fill:${color}"/>`;
-      if (s.points.length === 1) {
-        const p = s.points[0];
-        return `<circle cx="${x(p.date)}" cy="${y(p.price)}" r="4.5" style="fill:${color}"/>`;
+      if (points.length === 1) {
+        const p = points[0];
+        const px = x(p.date);
+        return `<line class="desk-tick" x1="${px - 4}" x2="${px + 4}" y1="${y(p.price)}" y2="${y(p.price)}" style="stroke:${color}"/>`;
       }
-      return (
-        `<polyline class="desk-line" points="${s.points.map((p) => `${x(p.date)},${y(p.price)}`).join(" ")}" style="${lineStyle(i)}"/>` +
-        dots
-      );
+      return `<polyline class="desk-line" points="${points.map((p) => `${x(p.date)},${y(p.price)}`).join(" ")}" style="${lineStyle(i)}"/>`;
     })
     .join("");
   const legend = series
-    .map(
-      (s) =>
-        `<li><svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(s.styleIndex)}"/></svg>${escapeHtml(seriesName(s))}</li>`,
+    .map((s, i) =>
+      series.length > 1
+        ? `<li><button type="button" class="desk-filter" data-series="${i}" aria-pressed="${i === activeSeries}"><svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(s.styleIndex)}"/></svg>${escapeHtml(seriesName(s))}</button></li>`
+        : `<li><svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(s.styleIndex)}"/></svg>${escapeHtml(seriesName(s))}</li>`,
     )
     .join("");
 
-  // A single market reads as a candlestick chart: each report is one candle
-  // whose open is the previous print and whose close is this one. Multi-market
-  // views keep the comparison lines so series never overlap into soup. The
-  // lines stay in the DOM for keyboard and screen-reader users.
-  const candleSeries = series.length === 1 ? series[0] : null;
+  // Each report is one candle whose open is the previous print and whose close
+  // is this one. Exactly one series is drawn as candles at a time, picked from
+  // the legend. The comparison lines stay in the DOM for keyboard and
+  // screen-reader users even when candle mode hides them visually.
   const candleData =
-    candleSeries && candleSeries.points.length > 1
-      ? candleSeries.points.slice(1).map((point, i) => ({
+    active.points.length > 1
+      ? active.points.slice(1).map((point, i) => ({
           date: point.date,
-          open: candleSeries.points[i].price,
+          open: active.points[i].price,
           close: point.price,
         }))
       : [];
   const slot = dates.length > 1 ? (W - L - R) / (dates.length - 1) : 24;
-  const body = Math.max(3, Math.min(13, slot * 0.58));
-  const candles = candleData
+  const body = Math.max(3, Math.min(10, slot * 0.5));
+  const rx = Math.min(3, body / 2);
+  const candles = `<g class="desk-candles">${candleData
     .map((c) => {
       const top = Math.min(y(c.open), y(c.close));
-      const height = Math.max(1.5, Math.abs(y(c.close) - y(c.open)));
-      return `<g class="desk-candle ${c.close >= c.open ? "up" : "down"}"><rect x="${x(c.date) - body / 2}" y="${top}" width="${body}" height="${height}" rx="${Math.min(2, body / 3)}"/></g>`;
+      const height = Math.max(6, Math.abs(y(c.close) - y(c.open)));
+      return `<g class="desk-candle ${c.close >= c.open ? "up" : "down"}"><rect x="${x(c.date) - body / 2}" y="${top}" width="${body}" height="${height}" rx="${rx}"/></g>`;
     })
-    .join("");
+    .join("")}</g>`;
   target.classList.toggle("is-candles", candleData.length > 0);
 
   // The latest candle's figures, printed above the plot like a terminal header.
@@ -160,25 +180,34 @@ export function renderChart(
   const low = latest ? Math.min(latest.open, latest.close) : 0;
   const changePct = latest && latest.open ? ((latest.close - latest.open) / latest.open) * 100 : 0;
   const ohlc = latest
-    ? `<div class="desk-ohlc" aria-hidden="true"><b>${escapeHtml(seriesName(candleSeries!))}</b><span>${escapeHtml(dateLabel(latest.date, monthly))}</span><dl><dt>O</dt><dd>${escapeHtml(money.format(latest.open))}</dd><dt>H</dt><dd>${escapeHtml(money.format(high))}</dd><dt>L</dt><dd>${escapeHtml(money.format(low))}</dd><dt>C</dt><dd>${escapeHtml(money.format(latest.close))}</dd></dl><strong class="${latest.close >= latest.open ? "up" : "down"}">${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%</strong></div>`
+    ? `<div class="desk-ohlc"><b>${escapeHtml(seriesName(active))}</b><span>${escapeHtml(dateLabel(latest.date, monthly))}</span><dl><dt>O</dt><dd>${escapeHtml(money.format(latest.open))}</dd><dt>H</dt><dd>${escapeHtml(money.format(high))}</dd><dt>L</dt><dd>${escapeHtml(money.format(low))}</dd><dt>C</dt><dd>${escapeHtml(money.format(latest.close))}</dd></dl><strong class="${latest.close >= latest.open ? "up" : "down"}">${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%</strong></div>`
     : "";
 
-  // A price tag pinned to the current print on the right scale.
-  const lastPoint = primary.points.at(-1)!;
-  const lastPrev = primary.points.at(-2);
-  const lastDir = !lastPrev || lastPoint.price >= lastPrev.price ? "up" : "down";
-  const lastTag = `<g class="desk-last ${lastDir}"><rect x="${W - R + 4}" y="${y(lastPoint.price) - 9}" width="${R - 8}" height="18" rx="3"/><text x="${W - R + 8}" y="${y(lastPoint.price)}" dominant-baseline="middle">${escapeHtml(money.format(lastPoint.price))}</text></g>`;
+  // A price tag pinned to the current print on the right scale, kept inside
+  // the plot and away from the tick label at its own height.
+  const lastLine = `<line class="desk-lastline" x1="${L}" x2="${W - R}" y1="${lastY}" y2="${lastY}"/>`;
+  const lastTag = `<g class="desk-last ${lastDir}"><rect x="${W - R + 4}" y="${tagY - 9}" width="${R - 8}" height="18" rx="9"/><text x="${W - R + 8}" y="${tagY}" dominant-baseline="middle">${escapeHtml(money.format(lastPoint.price))}</text></g>`;
 
   const hadFocus = document.activeElement === target.querySelector("svg");
   const previousDate = hadFocus ? target.querySelector("svg")?.dataset.date : null;
   target.innerHTML = `${ohlc}<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(label)}. Use arrow keys to read each report." tabindex="0">
-      <g aria-hidden="true"><g class="desk-grid">${grid}</g>${axisDates}${area}${lines}${candles}${lastTag}</g>
+      <g aria-hidden="true"><g class="desk-grid">${grid}</g>${axisDates}<line class="desk-axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${area}${lines}${candles}${lastLine}${lastTag}</g>
       <g class="desk-cursor" hidden><line y1="${T}" y2="${H - B}"/><g class="desk-dots"></g></g>
     </svg><div class="desk-tip" hidden aria-hidden="true"></div><p id="deskReadout" class="desk-sr" aria-live="polite"></p><ul class="desk-legend">${legend}</ul>`;
   const svg = target.querySelector("svg")!;
   const tip = target.querySelector<HTMLElement>(".desk-tip")!;
   const readout = $("deskReadout");
   const cursor = svg.querySelector<SVGGElement>(".desk-cursor")!;
+  // The legend is the series filter: re-render, then keep focus on the same item.
+  target.querySelectorAll<HTMLButtonElement>(".desk-filter").forEach((button) => {
+    button.addEventListener("click", () => {
+      activeSeries = Number(button.dataset.series);
+      renderChart(series, money, monthly, label);
+      target
+        .querySelector<HTMLButtonElement>(`.desk-filter[data-series="${activeSeries}"]`)
+        ?.focus({ preventScroll: true });
+    });
+  });
   let index = dates.length - 1;
   function show(next: number | null) {
     if (next === null) {
@@ -197,9 +226,9 @@ export function renderChart(
     const line = cursor.querySelector("line")!;
     line.setAttribute("x1", String(px));
     line.setAttribute("x2", String(px));
-    const rows = series
-      .map((s) => ({ s, i: s.styleIndex, point: s.points.find((p) => p.date === date) }))
-      .filter((row) => row.point);
+    const rows = [{ s: active, i: active.styleIndex, idx: activeSeries, point: active.points.find((p) => p.date === date) }].filter(
+      (row) => row.point,
+    );
     cursor.querySelector(".desk-dots")!.innerHTML = rows
       .map(
         ({ s, i, point }) =>
@@ -210,18 +239,25 @@ export function renderChart(
       `<b>${escapeHtml(dateLabel(date, monthly))}</b>` +
       rows
         .map(
-          ({ s, i, point }) =>
-            `<span><svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(i)}"/></svg><span class="name">${escapeHtml(monthly && s.variety ? s.variety : seriesName(s))}</span><b>${money.format(point!.price)}</b></span>`,
+          ({ s, i, idx, point }) =>
+            `<span class="${idx === activeSeries ? "is-active" : ""}"><svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(i)}"/></svg><span class="name">${escapeHtml(monthly && s.variety ? s.variety : seriesName(s))}</span><b>${money.format(point!.price)}</b></span>`,
         )
         .join("");
     tip.hidden = false;
-    readout.textContent = `${dateLabel(date, monthly)}: ${rows
-      .map(({ s, point }) => `${seriesName(s)} ${money.format(point!.price)}`)
-      .join(", ")}`;
+    const candle = candleData.find((c) => c.date === date);
+    readout.textContent =
+      `${dateLabel(date, monthly)}: ${rows
+        .map(({ s, point }) => `${seriesName(s)} ${money.format(point!.price)}`)
+        .join(", ")}` +
+      (candle
+        ? ` O ${money.format(candle.open)} H ${money.format(Math.max(candle.open, candle.close))} L ${money.format(Math.min(candle.open, candle.close))} C ${money.format(candle.close)}`
+        : "");
     const box = tip.parentElement!.clientWidth;
     const half = tip.offsetWidth / 2 + 6;
     const at = box <= half * 2 ? box / 2 : Math.min(Math.max((px / W) * box, half), box - half);
     tip.style.left = `${at}px`;
+    // Anchor the tooltip to the plot, not the pane, so it never covers the OHLC header.
+    tip.style.top = `${svg.getBoundingClientRect().top - target.getBoundingClientRect().top + 8}px`;
   }
   if (hadFocus) {
     svg.focus({ preventScroll: true });
@@ -244,16 +280,23 @@ export function renderChart(
     show(nearest(vx));
   };
 
+  let hideTimer = 0;
   svg.addEventListener("pointermove", (event) => move(event.clientX));
   svg.addEventListener("pointerdown", (event) => {
+    clearTimeout(hideTimer);
     if (event.pointerType === "touch") svg.setPointerCapture(event.pointerId);
     move(event.clientX);
+  });
+  // A tap leaves no pointerleave behind, so the touch tooltip retires itself.
+  svg.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "touch") hideTimer = window.setTimeout(() => show(null), 4000);
   });
   svg.addEventListener("pointerleave", (event) => {
     if (event.pointerType !== "touch") show(null);
   });
   svg.addEventListener("pointercancel", () => show(null));
   svg.addEventListener("blur", () => show(null));
+  svg.addEventListener("focus", () => show(index));
   svg.addEventListener("keydown", (event) => {
     const keys: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
     if (event.key in keys) {

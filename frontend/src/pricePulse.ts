@@ -42,7 +42,7 @@ function spark(series: Series) {
       const open = points[i].price;
       const top = Math.min(y(open), y(p.price));
       const height = Math.max(1.2, Math.abs(y(p.price) - y(open)));
-      return `<rect class="${p.price >= open ? "up" : "down"}" x="${x(i + 1) - body / 2}" y="${top}" width="${body}" height="${height}" rx="1"/>`;
+      return `<rect class="${p.price >= open ? "up" : "down"}" x="${x(i + 1) - body / 2}" y="${top}" width="${body}" height="${height}" rx="${Math.min(2, body / 2).toFixed(1)}"/>`;
     })
     .join("");
   const last = points.at(-1)!;

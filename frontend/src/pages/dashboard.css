@@ -514,12 +514,18 @@
 }
 
 /* Price pulse: a compact candle strip that keeps market tracking on the
-   dashboard, matching the terminal plot on Market & ROI. */
+   dashboard, matching the glass instrument on Market & ROI. */
 #dashboard .price-pulse {
   margin-top: var(--gap);
-  --chart-up: #2ecc71;
-  --chart-down: #ff5a5f;
-  --chart-axis: #93aec9;
+  --chart-up: #157a45;
+  --chart-down: #b3372c;
+  --chart-axis: var(--muted);
+  --chart-on-tag: #ffffff;
+}
+:root[data-theme="dark"] #dashboard .price-pulse {
+  --chart-up: #5fd394;
+  --chart-down: #ff8a80;
+  --chart-on-tag: #07130c;
 }
 #dashboard .price-pulse .pp-head {
   display: flex;
@@ -570,19 +576,28 @@
   font-weight: 600;
 }
 #dashboard .price-pulse .pp-change.up {
-  color: #137341;
-  background: color-mix(in srgb, #137341 12%, transparent);
+  color: var(--chart-up);
+  background: color-mix(in srgb, var(--chart-up) 12%, transparent);
 }
 #dashboard .price-pulse .pp-change.down {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--chart-down);
+  background: color-mix(in srgb, var(--chart-down) 12%, transparent);
 }
 #dashboard .price-pulse svg {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 0.6rem;
-  background: #0b1a2c;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid var(--glass-line);
+  background: linear-gradient(
+    180deg,
+    var(--glass),
+    color-mix(in srgb, var(--glass) 78%, transparent)
+  );
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
 }
 #dashboard .price-pulse rect.up {
   fill: var(--chart-up);
@@ -602,7 +617,7 @@
   fill: var(--chart-down);
 }
 #dashboard .price-pulse .last text {
-  fill: #06131f;
+  fill: var(--chart-on-tag);
   font-size: 10px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -612,6 +627,19 @@
   font-size: 0.78rem;
   color: var(--muted);
 }
-:root[data-theme="dark"] #dashboard .price-pulse .pp-change.up {
-  color: #5fd394;
+/* Solid surface when transparency is reduced; keep the pane readable. */
+@media (prefers-reduced-transparency: reduce) {
+  #dashboard .price-pulse svg {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  #dashboard .price-pulse {
+    --chart-axis: var(--ink);
+  }
+  #dashboard .price-pulse svg {
+    border-color: var(--border);
+  }
 }

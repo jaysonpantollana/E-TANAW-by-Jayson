@@ -21,7 +21,7 @@ The table gives computed sRGB contrast ratios for the CSS foreground variables o
 | Dark background | 17.65 | 8.28 | 10.42 | 9.69 | 13.16 |
 | Dark tint | 14.18 | 6.66 | 8.37 | 7.79 | 10.58 |
 
-The price desk on Market & ROI reads like a trading terminal: the plot sits on a deep navy field with a right-hand price scale, a green/red candlestick per report (a candle opens at the previous print and closes at the current one), an OHLC header and a pinned last-price tag. The terminal field is dark in both appearances so candles stay legible, while the surrounding card follows the app theme. A compact version of the same candle strip, with the latest price and change, sits on the Dashboard. On phones a bottom tab bar keeps Home, Dashboard, Real-Time Twin, Crop Health Map and Market & ROI one thumb-tap away; AI Phenology and Fields live in its More sheet.
+The price desk on Market & ROI sets its plot in a frosted-glass instrument pane inside the card, light frosted in the light theme and smoked frosted in the dark one, with a hairline edge and an inner highlight. The pane carries a right-hand price scale, one green or red rounded candle per report (a candle opens at the previous print and closes at the current one), a dashed last-price line with a pinned capsule tag, and a quiet OHLC header. In the comparison view the legend filters the candle field to one market at a time, so the series never cross. A compact version of the same candle strip, with the latest price and change, sits on the Dashboard in the same material. On phones a bottom tab bar keeps Home, Dashboard, Real-Time Twin, Crop Health Map and Market & ROI one thumb-tap away; AI Phenology and Fields live in its More sheet.
 
 ## Workspace layout
 
