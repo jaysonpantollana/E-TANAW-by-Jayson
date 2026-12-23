@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide";
 import { $, $$ } from "./dom";
+import { initHeroGrain } from "./heroGrain";
 import "./theme";
 import "./app";
 
@@ -129,6 +130,8 @@ bell.onclick = () => {
 $("new").onclick = () => {
   if (!$("fields").hidden) jump("q");
 };
+
+initHeroGrain();
 
 // Contours echo the elevation layer under the example field.
 const curves = Array.from({ length: 33 }, (_, i) => {
