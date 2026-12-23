@@ -96,6 +96,7 @@
             <h2>Explore PineTwin</h2>
             <a href="#dashboard">Open dashboard <i data-lucide="arrow-up-right"></i></a>
           </div>
+          <div class="gallery-marquee">
           <div class="gallery">
             <a href="#twin"
               ><div class="photo terrain"></div>
@@ -130,6 +131,7 @@
               </p></a
             >
           </div>
+          </div>
         </div>
         <section class="how-band">
           <div id="how" tabindex="-1">
@@ -137,7 +139,6 @@
             <h2>How it works</h2>
             <a href="#fields" class="text-link">Start with a field <i data-lucide="arrow-right"></i></a>
           </div>
-          <div class="how-marquee">
           <ol>
             <li data-step="1">
               <h3>Pin a place</h3>
@@ -161,7 +162,6 @@
               </p>
             </li>
           </ol>
-          </div>
         </div>
         </section>
         </div>
@@ -240,27 +240,34 @@
       <section class="page" id="twin" hidden>
         <div class="grid3">
           <aside class="card side" id="twinLayers" tabindex="-1">
-            <h3>Zones</h3>
-            <div id="zones" class="list"></div>
-            <h3>Layers</h3>
-            <label><input type="checkbox" id="tPlants" checked /> Plants</label
-            ><label><input type="checkbox" id="tFruit" checked /> Fruit</label>
-            <label
-              >Colour by
-              <select id="colorMode">
-                <option value="natural">Natural</option>
-                <option value="health">Health</option>
-                <option value="class">Class A–D</option>
-              </select></label
-            ><label><input type="checkbox" id="tObjects" checked /> Buildings &amp; trees</label>
-            <label
-              >Detail
-              <select id="detail">
-                <option value="1">High</option>
-                <option value="2" selected>Medium</option>
-                <option value="4">Low</option>
-              </select></label
-            >
+            <div class="twin-panel">
+              <h3>Zones</h3>
+              <div id="zones" class="list"></div>
+            </div>
+            <div class="twin-panel">
+              <h3>Layers</h3>
+              <div class="twin-controls">
+                <label><input type="checkbox" id="tPlants" checked /> Plants</label>
+                <label><input type="checkbox" id="tFruit" checked /> Fruit</label>
+                <label><input type="checkbox" id="tObjects" checked /> Buildings &amp; trees</label>
+                <label
+                  >Colour by
+                  <select id="colorMode">
+                    <option value="natural">Natural</option>
+                    <option value="health">Health</option>
+                    <option value="class">Class A–D</option>
+                  </select></label
+                >
+                <label
+                  >Detail
+                  <select id="detail">
+                    <option value="1">High</option>
+                    <option value="2" selected>Medium</option>
+                    <option value="4">Low</option>
+                  </select></label
+                >
+              </div>
+            </div>
           </aside>
           <div class="slot" id="slotTwin">
             <div id="viewbox">
@@ -281,21 +288,31 @@
             <button class="mobile-jump" data-jump="twinLayers">
               Zones &amp; layers <i data-lucide="arrow-down"></i>
             </button>
-            <h3>Selected plant</h3>
-            <div id="inspect" aria-live="polite" class="list">
-              <div class="mute">Click a plant in the 3D view.</div>
+            <div class="twin-stack">
+              <div class="twin-tile">
+                <h3>Selected plant</h3>
+                <div id="inspect" aria-live="polite" class="list">
+                  <div class="mute">Click a plant in the 3D view.</div>
+                </div>
+              </div>
+              <div class="twin-tile">
+                <h3>Live status <small>weather &amp; soil live · crop sensors simulated</small></h3>
+                <div id="live" class="list"></div>
+              </div>
+              <div class="twin-tile">
+                <h3>Problems &amp; actions</h3>
+                <div id="probList" class="list"></div>
+              </div>
             </div>
-            <h3>Live status <small>weather &amp; soil live · crop sensors simulated</small></h3>
-            <div id="live" class="list"></div>
-            <h3>Problems &amp; actions</h3>
-            <div id="probList" class="list"></div>
           </aside>
         </div>
       </section>
 
       <section class="page" id="phenology" hidden>
         <div class="ph">
-          <div class="card stagebar"><div id="timeline"></div></div>
+          <div class="card stagebar" role="group" aria-label="Growth stages">
+            <div id="timeline"></div>
+          </div>
           <div class="slot" id="slotPheno">
             <div class="tl">
               <button class="btn sun" id="play">▶</button>
@@ -306,10 +323,6 @@
               <div id="dapLbl"></div>
               <button class="btn line" id="today">Today</button>
             </div>
-          </div>
-          <div class="card wxbar">
-            <div class="wxh"><b>Live weather at the field</b><span id="wxUpd"></span></div>
-            <div id="wxTiles"></div>
           </div>
           <aside class="card phside">
             <h3>Forecast <small id="wxSrc"></small></h3>
@@ -329,6 +342,10 @@
               ><button class="btn line" id="cfgBtn"><i data-lucide="settings-2"></i>Settings</button>
             </div>
           </aside>
+          <div class="card wxbar">
+            <div class="wxh"><b>Live weather at the field</b><span id="wxUpd"></span></div>
+            <div id="wxTiles"></div>
+          </div>
         </div>
         <dialog id="cfgDlg" aria-labelledby="settingsTitle">
           <h3 id="settingsTitle">Model settings</h3>
@@ -340,27 +357,37 @@
       <section class="page" id="health" hidden>
         <div class="grid3">
           <aside class="card side" id="mapLayers" tabindex="-1">
-            <h3>Map layer</h3>
-            <label><input type="radio" name="lay" value="class" checked /> Class A–D</label
-            ><label><input type="radio" name="lay" value="health" /> Health</label
-            ><label><input type="radio" name="lay" value="weight" /> Est. weight</label
-            ><label><input type="radio" name="lay" value="ndvi" /> Satellite NDVI</label>
-            <h3>Show classes</h3>
-            <div id="legend"></div>
-            <h3>Satellite <small>Sentinel-2</small></h3>
-            <div id="ndviInfo" class="list"></div>
+            <div class="rail-scroll">
+              <div class="rail-block rail-layers">
+                <h3>Map layer</h3>
+                <div class="layer-picks">
+                  <label><input type="radio" name="lay" value="class" checked /> Class A–D</label>
+                  <label><input type="radio" name="lay" value="health" /> Health</label>
+                  <label><input type="radio" name="lay" value="weight" /> Est. weight</label>
+                  <label><input type="radio" name="lay" value="ndvi" /> Satellite NDVI</label>
+                </div>
+              </div>
+              <div class="rail-block rail-legend">
+                <h3>Show classes</h3>
+                <div id="legend"></div>
+              </div>
+              <div class="rail-block rail-sat">
+                <h3>Satellite <small>Sentinel-2</small></h3>
+                <div id="ndviInfo" class="list"></div>
+              </div>
+            </div>
             <div class="btnrow">
-              <button class="btn deep" id="view3d"><i data-lucide="box"></i>View in 3D</button
-              ><button class="btn line" id="expCsv">Plants CSV</button
-              ><button class="btn line" id="expGeo">GeoJSON</button>
+              <button class="btn deep" id="view3d"><i data-lucide="box"></i>View in 3D</button>
+              <button class="btn line" id="expCsv">Plants CSV</button>
+              <button class="btn line" id="expGeo">GeoJSON</button>
             </div>
           </aside>
           <div class="card mapcard">
             <canvas id="cvHealth" tabindex="0" aria-label="Pineapple health map"></canvas>
             <div class="zoom">
-              <button id="zIn" aria-label="Zoom in"><i data-lucide="plus"></i></button
-              ><button id="zOut" aria-label="Zoom out"><i data-lucide="minus"></i></button
-              ><button id="zFit" aria-label="Fit field"><i data-lucide="maximize"></i></button>
+              <button id="zIn" aria-label="Zoom in"><i data-lucide="plus"></i></button>
+              <button id="zOut" aria-label="Zoom out"><i data-lucide="minus"></i></button>
+              <button id="zFit" aria-label="Fit field"><i data-lucide="maximize"></i></button>
             </div>
             <div id="pmHint">Scroll to zoom · drag to pan · click a pineapple</div>
           </div>
@@ -368,12 +395,16 @@
             <button class="mobile-jump" data-jump="mapLayers">
               Map layers &amp; exports <i data-lucide="arrow-down"></i>
             </button>
-            <h3>Selected pineapple</h3>
-            <div id="pmInfo" aria-live="polite" class="list">
-              <div class="mute">Click a dot on the map.</div>
+            <div class="rail-block rail-selected">
+              <h3>Selected pineapple</h3>
+              <div id="pmInfo" aria-live="polite" class="list">
+                <div class="mute">Click a dot on the map.</div>
+              </div>
             </div>
-            <h3>Quality <small>whole field, estimated</small></h3>
-            <div id="quality"></div>
+            <div class="rail-block rail-quality">
+              <h3>Quality <small>whole field, estimated</small></h3>
+              <div id="quality"></div>
+            </div>
           </aside>
         </div>
       </section>
@@ -387,24 +418,30 @@
                 <option value="da">Retail · DA</option>
               </select>
             </div>
-            <div class="desk-summary">
-              <select id="deskMarket" aria-label="Market to chart" hidden></select>
-              <div id="retailPrice" aria-live="polite"></div>
-              <div id="benchmarkPrice" aria-live="polite" hidden></div>
+            <div class="desk-band">
+              <div class="desk-summary">
+                <select id="deskMarket" aria-label="Market to chart" hidden></select>
+                <div id="retailPrice" aria-live="polite"></div>
+                <div id="benchmarkPrice" aria-live="polite" hidden></div>
+              </div>
+              <div class="desk-controls">
+                <div id="deskRange" class="seg" role="group" aria-label="Price history range"></div>
+                <p id="deskHint" class="desk-hint"></p>
+              </div>
             </div>
-            <div class="desk-controls">
-              <div id="deskRange" class="seg" role="group" aria-label="Price history range"></div>
-              <p id="deskHint" class="desk-hint"></p>
+            <div class="desk-plot">
+              <div id="deskChart" class="desk-chart"><p class="desk-empty">Loading price history…</p></div>
+              <p id="deskStatus" role="status" hidden></p>
             </div>
-            <div id="deskChart" class="desk-chart"><p class="desk-empty">Loading price history…</p></div>
-            <p id="deskStatus" role="status" hidden></p>
-            <div id="deskBoard" class="desk-board"></div>
-            <div class="desk-foot">
-              <p id="deskLive"></p>
-              <details id="deskSources" hidden>
-                <summary>Data sources</summary>
-                <ul id="deskProviders"></ul>
-              </details>
+            <div class="desk-lower">
+              <div id="deskBoard" class="desk-board"></div>
+              <div class="desk-foot">
+                <p id="deskLive"></p>
+                <details id="deskSources" hidden>
+                  <summary>Data sources</summary>
+                  <ul id="deskProviders"></ul>
+                </details>
+              </div>
             </div>
           </section>
           <section class="card headlines" aria-labelledby="newsTitle">
@@ -447,26 +484,30 @@
             <div id="map"></div>
           </div>
           <aside class="card side" id="newField">
-            <h3>New field</h3>
-            <label>Name<input id="fname" type="text" placeholder="e.g. Block A – Del Monte" /></label>
-            <label
-              >Area radius (m)<select id="radius">
-                <option>200</option>
-                <option selected>400</option>
-                <option>800</option>
-                <option>1500</option>
-              </select></label
-            >
-            <p id="hint" class="mute small">Click the map to pin a field.</p>
-            <button class="btn deep big" id="go" disabled><i data-lucide="box"></i>Generate 3D twin</button>
-            <div id="prog" role="status" hidden>
-              <div class="bar"><i id="progBar"></i></div>
-              <p id="progMsg"></p>
-              <small id="progTime" class="mute"></small
-              ><button class="btn line" id="cancel">Stop waiting</button>
+            <div class="nf-compose">
+              <h3>New field</h3>
+              <label>Name<input id="fname" type="text" placeholder="e.g. Block A – Del Monte" /></label>
+              <label
+                >Area radius (m)<select id="radius">
+                  <option>200</option>
+                  <option selected>400</option>
+                  <option>800</option>
+                  <option>1500</option>
+                </select></label
+              >
+              <p id="hint" class="mute small">Click the map to pin a field.</p>
+              <button class="btn deep big" id="go" disabled><i data-lucide="box"></i>Generate 3D twin</button>
+              <div id="prog" role="status" hidden>
+                <div class="bar"><i id="progBar"></i></div>
+                <p id="progMsg"></p>
+                <small id="progTime" class="mute"></small
+                ><button class="btn line" id="cancel">Stop waiting</button>
+              </div>
             </div>
-            <h3>Saved fields</h3>
-            <div id="fieldList" class="list"></div>
+            <div class="nf-saved">
+              <h3>Saved fields</h3>
+              <div id="fieldList" class="list"></div>
+            </div>
           </aside>
         </div>
       </section>

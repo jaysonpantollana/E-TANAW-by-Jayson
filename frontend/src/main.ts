@@ -2,6 +2,12 @@ import "@fontsource-variable/inter/standard.css";
 import "./styles.css";
 import "./workspace.css";
 import "./bento.css";
+import "./pages/dashboard.css";
+import "./pages/twin.css";
+import "./pages/phenology.css";
+import "./pages/health.css";
+import "./pages/market.css";
+import "./pages/fields.css";
 import {
   createIcons,
   ArrowDown,
@@ -27,7 +33,7 @@ import {
   X,
 } from "lucide";
 import { $, $$ } from "./dom";
-import { initHowMarquee } from "./howMarquee";
+import { initCardMarquee } from "./cardMarquee";
 import "./theme";
 import "./app";
 
@@ -132,7 +138,7 @@ $("new").onclick = () => {
   if (!$("fields").hidden) jump("q");
 };
 
-initHowMarquee();
+initCardMarquee();
 
 // Contours echo the elevation layer under the example field.
 const curves = Array.from({ length: 33 }, (_, i) => {

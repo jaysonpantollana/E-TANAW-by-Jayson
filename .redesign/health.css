@@ -53,6 +53,20 @@
   border-top: 1px solid var(--line);
 }
 
+/* The export cluster stays pinned while the layer/legend/satellite stack
+   scrolls on shorter viewports. */
+#health #mapLayers {
+  overflow: hidden;
+}
+
+#health .rail-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  margin-right: -0.15rem;
+  padding-right: 0.15rem;
+}
+
 /* Map layer: a small segmented stack, not four loose radios. */
 #health .layer-picks {
   display: grid;
@@ -361,6 +375,13 @@
   #health #mapLayers {
     grid-row: 3;
     max-height: none;
+    overflow: visible;
+  }
+
+  #health .rail-scroll {
+    overflow: visible;
+    margin-right: 0;
+    padding-right: 0;
   }
 }
 

@@ -1,22 +1,24 @@
 <section class="page" id="health" hidden>
         <div class="grid3">
           <aside class="card side" id="mapLayers" tabindex="-1">
-            <div class="rail-block rail-layers">
-              <h3>Map layer</h3>
-              <div class="layer-picks">
-                <label><input type="radio" name="lay" value="class" checked /> Class A–D</label>
-                <label><input type="radio" name="lay" value="health" /> Health</label>
-                <label><input type="radio" name="lay" value="weight" /> Est. weight</label>
-                <label><input type="radio" name="lay" value="ndvi" /> Satellite NDVI</label>
+            <div class="rail-scroll">
+              <div class="rail-block rail-layers">
+                <h3>Map layer</h3>
+                <div class="layer-picks">
+                  <label><input type="radio" name="lay" value="class" checked /> Class A–D</label>
+                  <label><input type="radio" name="lay" value="health" /> Health</label>
+                  <label><input type="radio" name="lay" value="weight" /> Est. weight</label>
+                  <label><input type="radio" name="lay" value="ndvi" /> Satellite NDVI</label>
+                </div>
               </div>
-            </div>
-            <div class="rail-block rail-legend">
-              <h3>Show classes</h3>
-              <div id="legend"></div>
-            </div>
-            <div class="rail-block rail-sat">
-              <h3>Satellite <small>Sentinel-2</small></h3>
-              <div id="ndviInfo" class="list"></div>
+              <div class="rail-block rail-legend">
+                <h3>Show classes</h3>
+                <div id="legend"></div>
+              </div>
+              <div class="rail-block rail-sat">
+                <h3>Satellite <small>Sentinel-2</small></h3>
+                <div id="ndviInfo" class="list"></div>
+              </div>
             </div>
             <div class="btnrow">
               <button class="btn deep" id="view3d"><i data-lucide="box"></i>View in 3D</button>

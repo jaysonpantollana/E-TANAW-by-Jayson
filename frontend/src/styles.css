@@ -649,31 +649,37 @@ figure {
   list-style: none;
   padding: 0;
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
-.how-marquee {
+@media (max-width: 60rem) {
+  #how ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.gallery-marquee {
   min-width: 0;
   overflow: hidden;
 }
-.how-marquee.is-animated {
+.gallery-marquee.is-animated {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
 }
-#how ol.is-marquee {
-  --gap: 1rem;
+.gallery.is-marquee {
+  --gap: clamp(1rem, 1.65vw, 2rem);
   display: flex;
   width: max-content;
   gap: var(--gap);
-  animation: how-marquee 46s linear infinite;
+  animation: gallery-marquee 46s linear infinite;
 }
-#how ol.is-marquee > li {
+.gallery.is-marquee > a {
   flex: 0 0 clamp(17rem, 80vw, 22rem);
 }
-.how-marquee.is-animated:hover ol,
-.how-marquee.is-animated:focus-within ol {
+.gallery-marquee.is-animated:hover .gallery,
+.gallery-marquee.is-animated:focus-within .gallery {
   animation-play-state: paused;
 }
-@keyframes how-marquee {
+@keyframes gallery-marquee {
   from {
     transform: translateX(calc(-50% - var(--gap) / 2));
   }
@@ -682,7 +688,7 @@ figure {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #how ol.is-marquee {
+  .gallery.is-marquee {
     animation: none;
   }
 }

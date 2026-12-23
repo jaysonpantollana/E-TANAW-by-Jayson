@@ -1,0 +1,45 @@
+<section class="page" id="phenology" hidden>
+        <div class="ph">
+          <div class="card stagebar" role="group" aria-label="Growth stages">
+            <div id="timeline"></div>
+          </div>
+          <div class="slot" id="slotPheno">
+            <div class="tl">
+              <button class="btn sun" id="play">▶</button>
+              <div class="trk">
+                <input type="range" id="dap" aria-label="Days after planting" min="0" max="500" value="0" />
+                <div id="ticks"></div>
+              </div>
+              <div id="dapLbl"></div>
+              <button class="btn line" id="today">Today</button>
+            </div>
+          </div>
+          <aside class="card phside">
+            <h3>Forecast <small id="wxSrc"></small></h3>
+            <div id="fc"></div>
+            <h3>Heat units (growing degree days)</h3>
+            <svg id="gddChart" viewBox="0 0 300 120"></svg>
+            <div class="phrow">
+              <label
+                >What if
+                <select id="scen">
+                  <option value="normal">Normal season</option>
+                  <option value="cool">Cool season (−2 °C)</option>
+                  <option value="warm">Warm season (+2 °C)</option>
+                  <option value="dry">Dry spell (−12% yield)</option>
+                  <option value="fert">Extra fertilizer (+6%)</option>
+                </select></label
+              ><button class="btn line" id="cfgBtn"><i data-lucide="settings-2"></i>Settings</button>
+            </div>
+          </aside>
+          <div class="card wxbar">
+            <div class="wxh"><b>Live weather at the field</b><span id="wxUpd"></span></div>
+            <div id="wxTiles"></div>
+          </div>
+        </div>
+        <dialog id="cfgDlg" aria-labelledby="settingsTitle">
+          <h3 id="settingsTitle">Model settings</h3>
+          <div id="cfg"></div>
+          <div class="btnrow"><button class="btn deep" id="cfgClose">Done</button></div>
+        </dialog>
+      </section>

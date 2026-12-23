@@ -21,6 +21,10 @@ The table gives computed sRGB contrast ratios for the CSS foreground variables o
 | Dark background | 17.65 | 8.28 | 10.42 | 9.69 | 13.16 |
 | Dark tint | 14.18 | 6.66 | 8.37 | 7.79 | 10.58 |
 
+## Workspace layout
+
+Dashboard, Real-Time Twin, AI Phenology, Crop Health Map, Market & ROI and Fields share one bento layer, `frontend/src/bento.css`: frosted-glass cards with a hairline edge and inner highlight over a quiet ambient field, a 12-column bento bed with span utilities, and fallbacks for reduced transparency and higher contrast. Each page keeps its own scoped stylesheet in `frontend/src/pages/`, loaded after the shared layer, so a page owns its arrangement without overriding another's. The arrangement follows Apple's bento and HIG craft: one dominant tile per band (the twin viewer, the health map, the price chart, the crop-health ring), unequal companion tiles, tight related groups and no decorative filler. Every card, control and text string is preserved from the previous layout; only placement, grouping and material changed.
+
 ## Illustrations
 
 Created with the built-in Imagegen tool and encoded as local WebP files. These images are illustrative and do not represent observations of either saved plantation.
