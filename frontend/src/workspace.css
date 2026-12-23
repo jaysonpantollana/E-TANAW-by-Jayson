@@ -574,7 +574,10 @@ input:is([type="checkbox"], [type="radio"]) {
 .ph {
   grid-template-columns: minmax(0, 1fr) 22rem;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: max(48rem, var(--canvas-height));
+  height: auto;
+}
+.ph .slot {
+  height: max(30rem, var(--canvas-height));
 }
 .stagebar {
   grid-column: 1/-1;
@@ -603,6 +606,7 @@ input:is([type="checkbox"], [type="radio"]) {
 .phside {
   grid-column: 2;
   grid-row: 2/4;
+  overflow: visible;
 }
 #slotPheno #hintbar,
 #slotPheno #vtitle {

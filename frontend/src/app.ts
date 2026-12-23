@@ -63,6 +63,43 @@ let booting = true;
 const pages = ["home", "dashboard", "twin", "phenology", "health", "market", "fields"];
 let lastPage = "";
 
+// Segmented-control thumb: it spans the old and new tab, then contracts into
+// place so it reads as a rubber band stretching across the gap.
+const navThumb = document.querySelector<HTMLElement>("#links .thumb");
+let thumbAt: { left: number; width: number } | null = null;
+function moveThumb(animate = true) {
+  const active = document.querySelector<HTMLAnchorElement>("#nav .links a.on");
+  if (!navThumb || !active) return;
+  const box = active.parentElement!.getBoundingClientRect();
+  const r = active.getBoundingClientRect();
+  if (!r.width) return; // collapsed into the mobile menu
+  const pad = 8;
+  const left = r.left - box.left - pad;
+  const width = r.width + pad * 2;
+  const settle = () => {
+    navThumb.style.left = `${left}px`;
+    navThumb.style.width = `${width}px`;
+    thumbAt = { left, width };
+  };
+  if (!animate || !thumbAt) {
+    navThumb.style.transition = "none";
+    settle();
+    void navThumb.offsetWidth;
+    navThumb.style.transition = "";
+    return;
+  }
+  const lo = Math.min(thumbAt.left, left);
+  const hi = Math.max(thumbAt.left + thumbAt.width, left + width);
+  navThumb.style.transition = "none";
+  navThumb.style.left = `${lo}px`;
+  navThumb.style.width = `${hi - lo}px`;
+  void navThumb.offsetWidth;
+  navThumb.style.transition = "";
+  settle();
+}
+addEventListener("resize", () => moveThumb(false));
+if (document.fonts) document.fonts.ready.then(() => moveThumb(false));
+
 function route(fromNav = false) {
   const key = location.hash.slice(1);
   let p = pages.includes(key) ? key : "home";
@@ -82,6 +119,7 @@ function route(fromNav = false) {
     if (active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  moveThumb(lastPage !== "");
   document.body.dataset.page = p;
   // Entering a different page starts its readouts from zero so the rolling
   // number animation replays instead of showing the last session's values.
