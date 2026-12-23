@@ -1,6 +1,6 @@
 .market-brief {
   display: grid;
-  grid-template-columns: minmax(18rem, 28%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 27%);
   gap: var(--gap);
   align-items: start;
   margin-bottom: 1.75rem;
@@ -8,22 +8,8 @@
 .market-brief .card {
   container-type: inline-size;
 }
-.retail {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.retail::before {
-  content: "";
-  height: clamp(7rem, 10vw, 10rem);
-  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) var(--pad);
-  background: var(--soft) url("/crops.webp") no-repeat 100% 88% / 202% auto;
-}
 .market-brief h2 {
   text-wrap: pretty;
-}
-#retailPrice {
-  margin-top: 1rem;
 }
 .quote {
   display: grid;
@@ -130,11 +116,6 @@
   border-radius: 0.4rem;
   margin: 1rem 0 4.5rem;
   box-shadow: 0 1.7rem var(--line);
-}
-.retail .placeholders span {
-  width: 66%;
-  height: 2.5rem;
-  box-shadow: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .placeholders {

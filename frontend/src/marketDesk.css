@@ -1,0 +1,258 @@
+.desk {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  container-type: inline-size;
+}
+.desk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+.desk-head h2 {
+  margin: 0;
+}
+.desk-live {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.desk-live::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  flex: none;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.desk .report-link {
+  margin: 0;
+}
+#retailPrice {
+  margin-top: 0;
+}
+.desk .quote strong {
+  font-size: clamp(2rem, 5cqi, 2.75rem);
+}
+.desk .report-date {
+  margin-top: 0.5rem;
+}
+.desk-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+}
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 0.8rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.seg button {
+  min-height: 2rem;
+  padding: 0 0.78rem;
+  border-radius: 0.58rem;
+  font-size: 0.8rem;
+  font-weight: 560;
+  color: var(--muted);
+}
+.seg button:hover {
+  color: var(--ink);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    0 1px 2px #00000014,
+    0 1px 1px #0000000a;
+}
+.desk-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.desk-chart {
+  position: relative;
+  --s1: var(--accent);
+  --s2: #16844e;
+  --s3: #c37600;
+  --s4: #207dd1;
+}
+.desk-chart > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+  border-radius: 0.5rem;
+}
+.desk-chart > svg:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.desk-grid line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.desk-grid text,
+.desk-chart > svg > text {
+  font-size: 11px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.desk-line {
+  fill: none;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.desk-level {
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+.desk-swatch {
+  stroke-width: 2;
+}
+.desk-area {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+  stroke: none;
+}
+.desk-cursor line {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.desk-tip {
+  position: absolute;
+  top: 0.5rem;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.25rem;
+  min-width: 10rem;
+  max-width: min(22rem, 100%);
+  padding: 0.6rem 0.7rem;
+  border-radius: 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  font-size: 0.78rem;
+  pointer-events: none;
+}
+.desk-tip[hidden] {
+  display: none;
+}
+.desk-tip > b {
+  font-size: 0.74rem;
+  font-weight: 550;
+  color: var(--muted);
+}
+.desk-tip > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.desk-tip > span .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desk-tip > span b {
+  margin-left: auto;
+  padding-left: 0.75rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.desk-tip svg {
+  flex: none;
+  overflow: visible;
+}
+.desk-board table {
+  font-size: 0.82rem;
+}
+.desk-board th,
+.desk-board td {
+  padding: 0.55rem 0.35rem;
+}
+.desk-board td:first-child {
+  font-weight: 550;
+}
+.desk-up {
+  color: #137a46;
+}
+.desk-down {
+  color: var(--danger);
+}
+.desk-flat {
+  color: var(--muted);
+}
+.desk-sources,
+.desk-empty {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.desk-empty {
+  padding: 1.5rem 0;
+}
+.desk-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.desk-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.desk-cap {
+  padding-bottom: 0.35rem;
+  text-align: left;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.desk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@container (max-width: 24rem) {
+  .desk-grid text,
+  .desk-chart > svg > text {
+    font-size: 12px;
+  }
+}
+@container (min-width: 34rem) {
+  .desk-board table {
+    font-size: 0.86rem;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .desk-chart {
+    --s2: #4fcf86;
+    --s3: #e0a44a;
+    --s4: #74aede;
+  }
+  .desk-up {
+    color: #5fd394;
+  }
+}

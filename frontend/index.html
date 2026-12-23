@@ -356,12 +356,24 @@
 
       <section class="page" id="market" hidden>
         <div class="market-brief">
-          <section class="card retail" aria-labelledby="retailTitle">
-            <h2 id="retailTitle">Pineapple retail price</h2>
+          <section class="card desk" aria-labelledby="deskTitle">
+            <div class="desk-head">
+              <div>
+                <h2 id="deskTitle">Pineapple price</h2>
+                <p id="deskLive" class="desk-live">DA Bantay Presyo · daily</p>
+              </div>
+              <a class="report-link" href="https://www.da.gov.ph/price-monitoring/" target="_blank" rel="noopener noreferrer">
+                DA Bantay Presyo <i data-lucide="arrow-up-right"></i>
+              </a>
+            </div>
             <div id="retailPrice" aria-live="polite"></div>
-            <a class="report-link" href="https://www.da.gov.ph/price-monitoring/" target="_blank" rel="noopener noreferrer">
-              DA Bantay Presyo <i data-lucide="arrow-up-right"></i>
-            </a>
+            <div class="desk-controls">
+              <div id="deskRange" class="seg" role="group" aria-label="Price history range"></div>
+              <p id="deskHint" class="desk-hint"></p>
+            </div>
+            <div id="deskChart" class="desk-chart"></div>
+            <div id="deskBoard" class="desk-board"></div>
+            <p id="deskSources" class="desk-sources"></p>
           </section>
           <section class="card headlines" aria-labelledby="newsTitle">
             <div class="head">

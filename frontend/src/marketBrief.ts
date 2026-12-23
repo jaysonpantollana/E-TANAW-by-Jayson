@@ -1,5 +1,6 @@
 import { createElement, ArrowUpRight } from "lucide";
 import { $, escapeHtml } from "./dom";
+import { showMarketDesk } from "./marketDesk";
 import "./marketBrief.css";
 
 type Quote = {
@@ -120,6 +121,7 @@ const news = feed(
 export function showMarketBrief() {
   void price();
   void news();
+  void showMarketDesk();
 }
 
 function refreshVisible() {
