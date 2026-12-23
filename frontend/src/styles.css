@@ -647,6 +647,8 @@ figure {
 #how ol {
   --pad: clamp(1.1rem, 1.8vw, 1.6rem);
   list-style: none;
+  width: min(100% - var(--gutter) * 2, 85rem);
+  margin-inline: auto;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -662,8 +664,38 @@ figure {
   overflow: hidden;
 }
 .gallery-marquee.is-animated {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  /* Eased edge fade: starts exactly at the edge and ramps in like a
+     smoothstep, so there is no visible seam where the mask ends. */
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.06) 2%,
+    rgba(0, 0, 0, 0.22) 4%,
+    rgba(0, 0, 0, 0.5) 6%,
+    rgba(0, 0, 0, 0.78) 8%,
+    #000 10%,
+    #000 90%,
+    rgba(0, 0, 0, 0.78) 92%,
+    rgba(0, 0, 0, 0.5) 94%,
+    rgba(0, 0, 0, 0.22) 96%,
+    rgba(0, 0, 0, 0.06) 98%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(0, 0, 0, 0.06) 2%,
+    rgba(0, 0, 0, 0.22) 4%,
+    rgba(0, 0, 0, 0.5) 6%,
+    rgba(0, 0, 0, 0.78) 8%,
+    #000 10%,
+    #000 90%,
+    rgba(0, 0, 0, 0.78) 92%,
+    rgba(0, 0, 0, 0.5) 94%,
+    rgba(0, 0, 0, 0.22) 96%,
+    rgba(0, 0, 0, 0.06) 98%,
+    transparent 100%
+  );
 }
 .gallery.is-marquee {
   --gap: clamp(1rem, 1.65vw, 2rem);
