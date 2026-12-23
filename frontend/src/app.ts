@@ -85,7 +85,8 @@ function route(fromNav = false) {
   document.body.dataset.page = p;
   // Entering a different page starts its readouts from zero so the rolling
   // number animation replays instead of showing the last session's values.
-  if (p !== lastPage) {
+  const pageChanged = p !== lastPage;
+  if (pageChanged) {
     lastPage = p;
     resetRoll();
     lastKey = "";
@@ -100,6 +101,9 @@ function route(fromNav = false) {
     if (p === "phenology") attach($("slotPheno"));
     if (p === "fields") initMap();
     redraw();
+    // The example readings in the hero are static markup, so nothing in
+    // redraw() re-rolls them; do it on each entry to Home.
+    if (pageChanged && p === "home") rollAll($("home"));
   }
   if (fromNav) window.scrollTo(0, 0);
   window.dispatchEvent(new Event("pagechange"));

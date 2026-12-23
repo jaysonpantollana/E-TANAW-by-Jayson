@@ -4,6 +4,10 @@
 
 const frames = new WeakMap<HTMLElement, number>();
 const shown = new Map<string, number>();
+// While a roll is in flight the element's text is an intermediate value, so
+// keep the real target to restart from instead of parsing the mid-roll text.
+const targets = new WeakMap<HTMLElement, string>();
+const rolling = new WeakSet<HTMLElement>();
 const NUM = /-?\d[\d,]*(?:\.\d+)?/g;
 
 type Part = { text: string } | { value: number; decimals: number; grouped: boolean };
@@ -50,6 +54,7 @@ export function rollNumber(el: HTMLElement, text: string, key = el.dataset.roll 
   const numbers = parts.filter(isNumber);
   if (!numbers.length || reducedMotion() || !el.isConnected) {
     el.textContent = text;
+    rolling.delete(el);
     return;
   }
   const keys = numbers.map((_, i) => `${key}#${i}`);
@@ -57,6 +62,7 @@ export function rollNumber(el: HTMLElement, text: string, key = el.dataset.roll 
   const fresh = keys.some((k) => !shown.has(k));
   if (numbers.every((p, i) => from[i] === p.value)) {
     el.textContent = text;
+    rolling.delete(el);
     return;
   }
   const duration = fresh ? 2000 : 280;
@@ -68,9 +74,13 @@ export function rollNumber(el: HTMLElement, text: string, key = el.dataset.roll 
   const settle = () => {
     el.textContent = text;
     numbers.forEach((p, i) => shown.set(keys[i], p.value));
+    rolling.delete(el);
   };
   const tick = (now: number) => {
-    if (!el.isConnected) return;
+    if (!el.isConnected) {
+      rolling.delete(el);
+      return;
+    }
     const t = Math.min(1, (now - start) / duration);
     const eased = 1 - Math.pow(1 - t, 3);
     const values = numbers.map((p, i) => from[i] + (p.value - from[i]) * eased);
@@ -82,6 +92,8 @@ export function rollNumber(el: HTMLElement, text: string, key = el.dataset.roll 
       settle();
     }
   };
+  rolling.add(el);
+  targets.set(el, text);
   draw(from);
   frames.set(el, requestAnimationFrame(tick));
 }
@@ -93,7 +105,8 @@ export function resetRoll() {
 
 /** Roll every element marked with `data-roll` under `root`. */
 export function rollAll(root: ParentNode = document) {
-  root.querySelectorAll<HTMLElement>("[data-roll]").forEach((el) =>
-    rollNumber(el, el.textContent ?? "", el.dataset.roll || el.id),
-  );
+  root.querySelectorAll<HTMLElement>("[data-roll]").forEach((el) => {
+    const text = rolling.has(el) ? (targets.get(el) ?? el.textContent ?? "") : (el.textContent ?? "");
+    rollNumber(el, text, el.dataset.roll || el.id);
+  });
 }

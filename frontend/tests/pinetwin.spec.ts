@@ -173,8 +173,20 @@ test("dashboard keeps the original crop model, report, and active field", async 
 
 test("rolling numbers replay every time a page is entered again", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 960 });
-  await page.goto("/#dashboard");
+  await page.goto("/");
+  // Static hero readings must replay too, not just the rendered dashboard stats.
+  const soil = page.locator('[data-roll="hero-soil"]');
+  await expect(soil).toHaveText("38%", { timeout: 10_000 });
+  await page.locator('#nav .links a[href="#dashboard"]').click();
+  await expect(page.locator("#dashboard")).toBeVisible();
+  await page.locator('#nav .links a[href="#home"]').click();
+  await expect(page.locator("#home")).toBeVisible();
+  expect(await soil.textContent()).not.toBe("38%");
+  await expect(soil).toHaveText("38%", { timeout: 10_000 });
+
   const days = page.locator("#kDays");
+  await page.locator('#nav .links a[href="#dashboard"]').click();
+  await expect(page.locator("#dashboard")).toBeVisible();
   await expect(days).toHaveText("245", { timeout: 10_000 });
   await page.locator('#nav .links a[href="#health"]').click();
   await expect(page.locator("#health")).toBeVisible();

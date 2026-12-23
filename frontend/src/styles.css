@@ -329,7 +329,15 @@ header {
   isolation: isolate;
   position: relative;
   overflow: hidden;
-  background: var(--hero);
+  background: linear-gradient(
+    to bottom,
+    var(--hero) 0%,
+    var(--hero) 62%,
+    color-mix(in srgb, var(--hero) 88%, var(--surface)) 74%,
+    color-mix(in srgb, var(--hero) 58%, var(--surface)) 86%,
+    color-mix(in srgb, var(--hero) 24%, var(--surface)) 94%,
+    var(--surface) 100%
+  );
   height: calc(100dvh - var(--nav));
 }
 .contours {
@@ -483,46 +491,31 @@ figure {
   top: auto;
   bottom: calc(100% + var(--lead) - 0.35em);
 }
-.how-band {
+.explore-band {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: var(--hero);
 }
-.how-band::before {
+.explore-band::before {
   content: "";
   position: absolute;
   z-index: -2;
   inset: 0;
-  background: url("/plantation.webp") no-repeat left -6% bottom -14% / min(48rem, 78%) auto;
-  opacity: 0.32;
-  mask-image: linear-gradient(to top, #000 30%, transparent 90%);
+  background: url("/farm.jpeg") center / cover no-repeat;
+  opacity: 0.12;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
   pointer-events: none;
 }
-:root[data-theme="dark"] .how-band::before {
-  opacity: 0.24;
+:root[data-theme="dark"] .explore-band::before {
+  opacity: 0.2;
+}
+.how-band {
+  position: relative;
 }
 #features,
 #how {
   padding-block: clamp(2.6rem, 4.2vw, 4.8rem);
-}
-#features {
-  position: relative;
-  isolation: isolate;
-}
-#features::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 calc(var(--gutter) * -1);
-  background: url("/pineapple farm.webp") center / cover no-repeat;
-  opacity: 0.08;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
-  mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
-}
-:root[data-theme="dark"] #features::before {
-  opacity: 0.16;
 }
 .section-head {
   display: flex;

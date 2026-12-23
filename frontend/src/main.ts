@@ -26,7 +26,6 @@ import {
   X,
 } from "lucide";
 import { $, $$ } from "./dom";
-import { rollAll } from "./countUp";
 import "./theme";
 import "./app";
 
@@ -136,14 +135,9 @@ const curves = Array.from({ length: 33 }, (_, i) => {
   const size = 1 - i * 0.028;
   return `<path transform="translate(${i * 5} ${i * -3}) scale(${size})" d="M-684 37C-740-163-600-185-481-226S-306-521-68-498S114-327 314-340S591-395 666-141S477 114 424 264S193 479-46 400S-338 262-452 249S-624 221-684 37Z"/>`;
 });
-for (const selector of [".hero", ".how-band"]) {
-  document
-    .querySelector(selector)
-    ?.insertAdjacentHTML(
-      "afterbegin",
-      `<svg class="contours" aria-hidden="true" viewBox="-520 -340 1000 680" fill="none" stroke="currentColor">${curves.join("")}</svg>`,
-    );
-}
-
-// Roll the example readings in the hero illustration once on load.
-rollAll(document);
+document
+  .querySelector(".hero")
+  ?.insertAdjacentHTML(
+    "afterbegin",
+    `<svg class="contours" aria-hidden="true" viewBox="-520 -340 1000 680" fill="none" stroke="currentColor">${curves.join("")}</svg>`,
+  );
