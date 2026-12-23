@@ -6,20 +6,20 @@ The wide layout uses a shared toolbar with an active page indicator and a field 
 
 ## Design choices
 
-The design uses locally bundled Inter Variable and Lucide icons, with a custom pineapple mark. The palette and illustration are PineTwin choices. The design applies the principles of Apple’s Human Interface Guidelines on the web, including larger text and touch targets (Accessibility, Vision and Mobility), translucent overlays confined to controls (Materials, Liquid Glass), system color scheme (Dark Mode, Best practices), and reduced motion (Motion, Best practices).
+The design uses locally bundled Inter Variable and Lucide icons, with a custom pineapple mark. The palette and illustration are PineTwin choices. The interface follows the operating system's appearance: a neutral white light theme by default and a near-black dark theme, with pineapple-leaf green marking navigation and interactive elements and pineapple gold marking primary actions and market figures. Green and yellow stay as the two accents; surfaces stay neutral. The design applies the principles of Apple’s Human Interface Guidelines on the web, including larger text and touch targets (Accessibility, Vision and Mobility), translucent overlays confined to controls (Materials, Liquid Glass), system color scheme (Dark Mode, Best practices), and reduced motion (Motion, Best practices).
 
 The table gives computed sRGB contrast ratios for the CSS foreground variables on each solid background. The columns correspond to `--ink`, `--muted`, `--accent`, `--danger` and `--warning`.
 
 | Background | Text | Secondary | Accent | Error | Warning |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Light surface | 16.31 | 6.60 | 5.90 | 6.48 | 6.32 |
-| Light hero | 15.39 | 6.23 | 5.57 | 6.12 | 5.97 |
-| Light background | 15.15 | 6.13 | 5.48 | 6.02 | 5.87 |
-| Light tint | 14.30 | 5.79 | 5.17 | 5.68 | 5.55 |
-| Dark surface | 14.38 | 8.90 | 9.17 | 7.70 | 10.45 |
-| Dark hero | 15.93 | 9.86 | 10.15 | 8.53 | 11.58 |
-| Dark background | 16.62 | 10.28 | 10.59 | 8.89 | 12.07 |
-| Dark tint | 10.66 | 6.60 | 6.79 | 5.70 | 7.74 |
+| Light surface | 17.43 | 6.42 | 6.52 | 6.48 | 6.32 |
+| Light hero | 16.68 | 6.14 | 6.24 | 6.20 | 6.05 |
+| Light background | 16.25 | 5.99 | 6.08 | 6.04 | 5.90 |
+| Light tint | 15.26 | 5.62 | 5.70 | 5.67 | 5.53 |
+| Dark surface | 16.13 | 7.57 | 9.52 | 8.86 | 12.03 |
+| Dark hero | 16.96 | 7.96 | 10.01 | 9.32 | 12.65 |
+| Dark background | 17.65 | 8.28 | 10.42 | 9.69 | 13.16 |
+| Dark tint | 14.18 | 6.66 | 8.37 | 7.79 | 10.58 |
 
 ## Illustrations
 

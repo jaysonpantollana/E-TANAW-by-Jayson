@@ -1,404 +1,378 @@
 import { $, $$, escapeHtml } from "./dom";
+import { rollAll } from "./countUp";
+import { dateLabel, seriesName, renderChart, type Point, type Series } from "./marketChart";
+import { marketFeed } from "./marketFeed";
 import "./marketDesk.css";
 
-type Point = { date: string; price: number };
-type Series = { region: string; variety: string | null; points: Point[] };
-type History = {
-  commodity: string;
-  currency: string;
-  unit: string;
-  source: string;
-  series: Series[];
-};
+type History = { currency: string; unit: string; series: Series[] };
+type Quote = { region: string; variety: string | null; price: number; previous?: Point };
+type PriceReport = { prices: Quote[]; lastUpdated: string };
 type Provider = {
   id: string;
   label: string;
-  access: string;
   role: string;
+  access: string;
   configured: boolean;
+  cadence?: string;
+  url?: string;
+  free?: boolean | "tier";
 };
+type Snapshot = { data?: History; stale: boolean; loading: boolean };
 
-const RANGES = [
+const sources = new Map<string, Provider>([
+  [
+    "da",
+    {
+      id: "da",
+      label: "DA Bantay Presyo",
+      role: "Retail",
+      access: "Daily price index PDF",
+      configured: true,
+      url: "https://www.da.gov.ph/price-monitoring/",
+      cadence: "Daily",
+    },
+  ],
+]);
+const priceLabels = new Map([
+  ["da", "Retail · DA"],
+  ["psa", "Farm-gate · PSA"],
+  ["tridge", "Global · Tridge"],
+  ["expana", "Global · Expana"],
+]);
+const dailyRanges = [
   ["1W", 7],
   ["1M", 30],
   ["3M", 90],
   ["All", 0],
 ] as const;
-const peso = new Intl.NumberFormat("en-PH", {
-  style: "currency",
-  currency: "PHP",
-  maximumFractionDigits: 2,
-});
-const dayMonth = new Intl.DateTimeFormat("en-PH", {
-  month: "short",
-  day: "numeric",
-  timeZone: "Asia/Manila",
-});
-const fullDate = new Intl.DateTimeFormat("en-PH", {
-  dateStyle: "medium",
-  timeZone: "Asia/Manila",
-});
-const asDate = (iso: string) => new Date(iso + "T00:00:00Z");
-const isDate = (iso: string) => !Number.isNaN(asDate(iso).getTime());
-const shift = (iso: string, days: number) => {
-  const d = asDate(iso);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-
-let history: History | null = null;
+const monthlyRanges = [
+  ["3M", 90],
+  ["6M", 180],
+  ["1Y", 365],
+  ["All", 0],
+] as const;
+const source = $("deskSource") as HTMLSelectElement;
+const market = $("deskMarket") as HTMLSelectElement;
+const snapshots = new Map<string, Snapshot>();
+const historyFeeds = new Map<string, ReturnType<typeof marketFeed>>();
+const peso = currencyFormat("PHP");
+let retail: PriceReport | undefined;
+let retailStale = false;
 let range = 30;
-let pending = false;
-let nextCheck = 0;
 let lastWidth = 0;
-let cursorIndex: number | null = null;
-let desk: {
-  dates: string[];
-  series: Series[];
-  x: (date: string) => number;
-  y: (price: number) => number;
-  width: number;
-  svg: SVGSVGElement;
-  tip: HTMLElement;
-  readout: HTMLElement;
-} | null = null;
-const PATTERNS = ["", "6 4", "2 3", "10 4 2 4"];
-const lineStyle = (i: number) =>
-  `stroke:var(--s${(i % 4) + 1})${PATTERNS[Math.floor(i / 4) % PATTERNS.length] ? `;stroke-dasharray:${PATTERNS[Math.floor(i / 4) % PATTERNS.length]}` : ""}`;
+let monthly = false;
 
-const seriesName = (s: Series) =>
-  s.variety ? `${s.region} · ${s.variety}` : s.region;
+function currencyFormat(currency: string) {
+  return new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
+}
 
-function visible(): Series[] {
-  if (!history) return [];
-  const dates = history.series
-    .flatMap((s) => s.points.map((p) => p.date))
-    .filter(isDate)
-    .sort();
-  if (!dates.length) return [];
-  const cutoff = range ? shift(dates[dates.length - 1], -(range - 1)) : "";
-  return history.series
-    .map((s) => ({
-      ...s,
-      points: s.points.filter((p) => isDate(p.date) && p.date >= cutoff),
-    }))
-    .filter((s) => s.points.length);
+function providerLink(provider: Provider) {
+  const name = escapeHtml(provider.label);
+  return provider.url && /^https:\/\//i.test(provider.url)
+    ? `<a href="${escapeHtml(provider.url)}" target="_blank" rel="noopener noreferrer">${name}</a>`
+    : name;
+}
+
+function showSource() {
+  const provider = sources.get(source.value)!;
+  $("deskLive").innerHTML = [
+    providerLink(provider),
+    escapeHtml(provider.cadence || (source.value === "da" ? "Daily" : "")),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  $("retailPrice").hidden = source.value !== "da";
+  $("benchmarkPrice").hidden = source.value === "da";
+}
+
+const providers = marketFeed(
+  "/api/market/sources",
+  (data) => {
+    const { providers } = data as { providers: Provider[] };
+    for (const provider of providers)
+      sources.set(provider.id, { ...sources.get(provider.id), ...provider });
+    const selected = source.value;
+    source.replaceChildren();
+    for (const [id, label] of priceLabels) {
+      if (sources.get(id)?.configured) source.add(new Option(label, id));
+    }
+    source.value = [...source.options].some((o) => o.value === selected) ? selected : "da";
+    $("deskProviders").innerHTML = providers
+      .map((p) => {
+        const details = [
+          p.role,
+          p.access,
+          p.cadence,
+          p.free === false ? "Paid" : p.free === "tier" ? "Free tier" : "Free",
+          p.configured ? "Configured" : "Not configured",
+        ];
+        return `<li>${providerLink(p)}<span>${details
+          .filter((d) => d != null)
+          .map(escapeHtml)
+          .join(" · ")}</span></li>`;
+      })
+      .join("");
+    $("deskSources").hidden = !providers.length;
+    if (selected !== source.value) switchSource();
+    else showSource();
+  },
+  () => {},
+); // The DA endpoints remain available if provider metadata fails.
+
+function validDate(value: string) {
+  return (
+    /^\d{4}-\d\d-\d\d$/.test(value) &&
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value
+  );
+}
+function validAmount(value: number) {
+  return Number.isFinite(value) && value > 0;
+}
+function validPoint(point: Point) {
+  return validDate(point.date) && validAmount(point.price);
+}
+
+const price = marketFeed(
+  "/api/pineapple-price",
+  (data, headers) => {
+    const report = data as PriceReport;
+    if (
+      !validDate(report.lastUpdated) ||
+      !report.prices.length ||
+      report.prices.some((q) => !q.region || !validAmount(q.price))
+    )
+      throw new Error("Missing retail price");
+    retail = report;
+    retailStale = headers.get("X-Data-Stale") === "true";
+    renderRetail();
+  },
+  () => {
+    retailStale = true;
+    renderRetail();
+  },
+);
+
+function loadHistory() {
+  const id = source.value;
+  if (!historyFeeds.has(id)) {
+    const path = id === "da" ? "/api/pineapple-history?days=0" : `/api/market/history/${id}?days=0`;
+    const receive = (snapshot: Snapshot) => {
+      snapshots.set(id, snapshot);
+      if (source.value === id) renderDesk();
+    };
+    historyFeeds.set(
+      id,
+      marketFeed(
+        path,
+        (data, headers) => {
+          const { series, unit, currency } = data as History;
+          if (!unit || !/^[A-Z]{3}$/.test(currency)) throw new Error("Missing price unit");
+          const cleaned = series
+            .map((s) => ({
+              ...s,
+              points: s.points.filter(validPoint).sort((a, b) => a.date.localeCompare(b.date)),
+            }))
+            .filter((s) => s.region && s.points.length);
+          receive({
+            data: { series: cleaned, unit, currency },
+            stale: headers.get("X-Data-Stale") === "true",
+            loading: headers.get("X-History-Loading") === "true",
+          });
+        },
+        () => receive({ data: snapshots.get(id)?.data, stale: true, loading: false }),
+      ),
+    );
+  }
+  void historyFeeds.get(id)!();
+}
+
+function time(iso: string, monthly = false) {
+  return `<time datetime="${escapeHtml(iso)}">${dateLabel(iso, monthly)}</time>`;
+}
+
+function change(price: number, previous: Point | undefined, money: Intl.NumberFormat, monthly: boolean) {
+  if (!previous || !validPoint(previous)) return "";
+  const delta = Number((price - previous.price).toFixed(4));
+  const direction = delta > 0 ? "Up" : "Down";
+  const text =
+    delta === 0
+      ? "Unchanged"
+      : `${direction} ${money.format(Math.abs(delta))} (${Math.abs((delta / previous.price) * 100).toFixed(1)}%)`;
+  return `<small><span class="${delta > 0 ? "desk-up" : delta < 0 ? "desk-down" : "desk-flat"}">${text}</span> since ${time(previous.date, monthly)}</small>`;
+}
+
+function quote(label: string, price: number, money: Intl.NumberFormat, unit: string, trend: string) {
+  return `<div class="quote"><span>${escapeHtml(label)}</span><strong><span class="amt" data-roll="quote-${escapeHtml(label)}">${money.format(price)}</span><span>/${escapeHtml(unit)}</span></strong>${trend}</div>`;
+}
+
+function renderRetail() {
+  const target = $("retailPrice");
+  if (!retail) {
+    target.innerHTML = retailStale
+      ? '<p class="mute">Retail prices are temporarily unavailable. We’ll try again automatically.</p>'
+      : '<div class="placeholders" aria-hidden="true"><span></span></div>';
+    return;
+  }
+  const daily = snapshots.get("da")?.data?.series;
+  const rows = retail.prices.map((q) => {
+    const match = daily?.find((s) => s.region === q.region && s.variety === q.variety);
+    const prior = match?.points.filter((p) => p.date < retail!.lastUpdated).at(-1);
+    const previous = prior && (!q.previous || prior.date > q.previous.date) ? prior : q.previous;
+    return quote(
+      q.variety ? seriesName(q) : q.region + " average",
+      q.price,
+      peso,
+      "kg",
+      change(q.price, previous, peso, false),
+    );
+  });
+  target.innerHTML =
+    `<div class="quotes">${rows.join("")}</div><p class="report-date">Last updated ${time(retail.lastUpdated)}</p>` +
+    (retailStale ? '<p class="feed-notice">Update failed. Showing saved data.</p>' : "");
+  rollAll(target);
 }
 
 function renderRanges() {
-  $("deskRange").innerHTML = RANGES.map(
-    ([label, days]) =>
-      `<button type="button" data-days="${days}">${label}</button>`,
-  ).join("");
-  $$<HTMLButtonElement>("#deskRange button").forEach((button) => {
-    button.setAttribute(
-      "aria-pressed",
-      String(Number(button.dataset.days) === range),
-    );
+  const ranges = monthly ? monthlyRanges : dailyRanges;
+  $("deskRange").innerHTML = ranges
+    .map(
+      ([label, days]) =>
+        `<button type="button" data-days="${days}" aria-pressed="${days === range}">${label}</button>`,
+    )
+    .join("");
+  const buttons = $$<HTMLButtonElement>("#deskRange button");
+  for (const button of buttons)
     button.onclick = () => {
       range = Number(button.dataset.days);
-      $$<HTMLButtonElement>("#deskRange button").forEach((b) =>
-        b.setAttribute("aria-pressed", String(b === button)),
-      );
-      renderChart();
+      for (const b of buttons) b.setAttribute("aria-pressed", String(b === button));
+      renderPlot();
     };
+}
+
+function selectedSeries(data: History) {
+  return market.value ? data.series.filter((s) => s.region === market.value) : data.series;
+}
+
+function renderBoard(series: Series[], data: History, money: Intl.NumberFormat) {
+  const rows = series.map((s) => {
+    const last = s.points.at(-1)!;
+    const previous = s.points.at(-2);
+    const delta = change(last.price, previous, money, monthly);
+    return `<tr><td>${escapeHtml(seriesName(s))}<small>${time(last.date, monthly)}</small></td><td class="n">${money.format(last.price)}</td><td class="n">${delta || "<small>No previous report</small>"}</td></tr>`;
   });
-}
-
-function setCursor(index: number | null) {
-  if (!desk) return;
-  const cursor = desk.svg.querySelector<SVGGElement>(".desk-cursor");
-  const tip = desk.tip;
-  if (!cursor || index === null || !desk.dates[index]) {
-    cursor?.setAttribute("hidden", "");
-    tip.hidden = true;
-    desk.readout.textContent = "";
-    return;
-  }
-  const date = desk.dates[index];
-  const x = desk.x(date);
-  cursor.removeAttribute("hidden");
-  const line = cursor.querySelector("line")!;
-  line.setAttribute("x1", String(x));
-  line.setAttribute("x2", String(x));
-  const rows = desk.series
-    .map((s, i) => ({ s, i, point: s.points.find((p) => p.date === date) }))
-    .filter((row) => row.point);
-  cursor.querySelector(".desk-dots")!.innerHTML = rows
-    .map(
-      ({ s, i, point }) =>
-        `<circle cx="${x}" cy="${desk!.y(point!.price)}" r="4" style="fill:var(--s${(i % 4) + 1})"/>`,
-    )
-    .join("");
-  tip.innerHTML =
-    `<b>${escapeHtml(fullDate.format(asDate(date)))}</b>` +
-    rows
-      .map(
-        ({ s, i, point }) =>
-          `<span><svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(i)}"/></svg><span class="name">${escapeHtml(seriesName(s))}</span><b>${peso.format(point!.price)}</b></span>`,
-      )
-      .join("");
-  tip.hidden = false;
-  desk.readout.textContent = `${fullDate.format(asDate(date))}: ${rows
-    .map(({ s, point }) => `${seriesName(s)} ${peso.format(point!.price)}`)
-    .join(", ")}`;
-  const box = tip.parentElement!.clientWidth;
-  const half = tip.offsetWidth / 2 + 6;
-  const at =
-    box <= half * 2
-      ? box / 2
-      : Math.min(Math.max((x / desk.width) * box, half), box - half);
-  tip.style.left = `${at}px`;
-}
-
-function renderChart() {
-  const target = $("deskChart");
-  if (!history) {
-    lastWidth = target.clientWidth;
-    target.innerHTML = '<p class="desk-empty">Loading price history…</p>';
-    return;
-  }
-  const series = visible();
-  const dates = [
-    ...new Set(series.flatMap((s) => s.points.map((p) => p.date))),
-  ].sort();
-  if (!dates.length) {
-    lastWidth = target.clientWidth;
-    target.innerHTML =
-      '<p class="desk-empty">No recorded prices yet. The chart fills in after the first DA report.</p>';
-    return;
-  }
-  const W = Math.max(300, Math.round(target.clientWidth || 760));
-  const H = Math.round(Math.min(320, Math.max(190, W * 0.36)));
-  const L = W < 480 ? 42 : 56;
-  const R = 12;
-  const T = 16;
-  const B = 30;
-  lastWidth = W;
-  const prices = series.flatMap((s) => s.points.map((p) => p.price));
-  let lo = prices[0];
-  let hi = prices[0];
-  for (const value of prices) {
-    if (value < lo) lo = value;
-    if (value > hi) hi = value;
-  }
-  if (lo === hi) {
-    const pad = Math.max(1, lo * 0.05);
-    lo = Math.max(0, lo - pad);
-    hi += pad;
-  } else {
-    const pad = (hi - lo) * 0.12;
-    lo = Math.max(0, lo - pad);
-    hi += pad;
-  }
-  const position = new Map(dates.map((date, i) => [date, i]));
-  const x = (date: string) =>
-    dates.length === 1
-      ? L + (W - L - R) / 2
-      : L + (position.get(date)! / (dates.length - 1)) * (W - L - R);
-  const y = (price: number) => T + (1 - (price - lo) / (hi - lo)) * (H - T - B);
-  const ticks = Array.from({ length: 5 }, (_, i) => lo + ((hi - lo) * i) / 4);
-  const count = Math.min(W < 420 ? 3 : W < 560 ? 4 : 5, dates.length);
-  const labelIndex = Array.from({ length: count }, (_, i) =>
-    Math.round((i * (dates.length - 1)) / Math.max(1, count - 1)),
-  );
-  const grid = ticks
-    .map(
-      (v) =>
-        `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v)}" text-anchor="end" dominant-baseline="middle">${peso.format(v)}</text>`,
-    )
-    .join("");
-  const axisDates = labelIndex
-    .map(
-      (i) =>
-        `<text x="${x(dates[i])}" y="${H - 9}" text-anchor="${i === 0 ? "start" : i === dates.length - 1 ? "end" : "middle"}">${dayMonth.format(asDate(dates[i]))}</text>`,
-    )
-    .join("");
-  const primary = series[0];
-  const area =
-    series.length === 1 && primary.points.length > 1
-      ? `<path class="desk-area" d="M${x(primary.points[0].date)},${H - B} ${primary.points
-          .map((p) => `L${x(p.date)},${y(p.price)}`)
-          .join(
-            " ",
-          )} L${x(primary.points[primary.points.length - 1].date)},${H - B} Z"/>`
-      : "";
-  const lines = series
-    .map((s, i) => {
-      const color = `var(--s${(i % 4) + 1})`;
-      const dots =
-        s.points.length <= 12
-          ? s.points
-              .map(
-                (p) =>
-                  `<circle cx="${x(p.date)}" cy="${y(p.price)}" r="3.2" style="fill:${color}"/>`,
-              )
-              .join("")
-          : "";
-      if (s.points.length === 1) {
-        const p = s.points[0];
-        return `<line class="desk-level" x1="${L}" x2="${W - R}" y1="${y(p.price)}" y2="${y(p.price)}" style="${lineStyle(i)}"/><circle cx="${x(p.date)}" cy="${y(p.price)}" r="4.5" style="fill:${color}"/>`;
-      }
-      return (
-        `<polyline class="desk-line" points="${s.points.map((p) => `${x(p.date)},${y(p.price)}`).join(" ")}" style="${lineStyle(i)}"/>` +
-        dots
-      );
-    })
-    .join("");
-  const legend = series
-    .map(
-      (s, i) =>
-        `<li><svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(i)}"/></svg>${escapeHtml(seriesName(s))}</li>`,
-    )
-    .join("");
-  const hadFocus = document.activeElement === target.querySelector("svg");
-  target.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Pineapple retail price over time, ${range ? `last ${range} days` : "all history"}, ${series.length} market${series.length === 1 ? "" : "s"}. Focus and use the arrow keys to read each day." tabindex="0">
-      <g class="desk-grid">${grid}</g>${axisDates}${area}${lines}
-      <g class="desk-cursor" hidden><line y1="${T}" y2="${H - B}"/><g class="desk-dots"></g></g>
-    </svg><div class="desk-tip" hidden aria-hidden="true"></div><p id="deskReadout" class="desk-sr" aria-live="polite"></p><ul class="desk-legend">${legend}</ul>`;
-  const svg = target.querySelector("svg")!;
-  if (hadFocus) svg.focus({ preventScroll: true });
-  desk = {
-    dates,
-    series,
-    x,
-    y,
-    width: W,
-    svg,
-    tip: target.querySelector<HTMLElement>(".desk-tip")!,
-    readout: target.querySelector<HTMLElement>("#deskReadout")!,
-  };
-  let index: number | null = null;
-  let lastIndex = Math.min(cursorIndex ?? dates.length - 1, dates.length - 1);
-  const show = (next: number | null) => {
-    index = next;
-    if (next !== null) {
-      lastIndex = next;
-      cursorIndex = next;
-    }
-    setCursor(next);
-  };
-  if (hadFocus && cursorIndex !== null) show(lastIndex);
-  const nearest = (vx: number) => {
-    let a = 0;
-    let b = dates.length - 1;
-    while (a < b) {
-      const mid = (a + b) >> 1;
-      if (x(dates[mid]) < vx) a = mid + 1;
-      else b = mid;
-    }
-    const prev = Math.max(0, a - 1);
-    return Math.abs(x(dates[a]) - vx) < Math.abs(x(dates[prev]) - vx)
-      ? a
-      : prev;
-  };
-  const move = (clientX: number) => {
-    const rect = svg.getBoundingClientRect();
-    const vx = ((clientX - rect.left) / rect.width) * W;
-    show(nearest(vx));
-  };
-  svg.addEventListener("pointermove", (event) => move(event.clientX));
-  svg.addEventListener("pointerdown", (event) => move(event.clientX));
-  svg.addEventListener("pointerleave", () => show(null));
-  svg.addEventListener("keydown", (event) => {
-    const keys: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
-    if (event.key in keys) {
-      show(
-        Math.min(
-          dates.length - 1,
-          Math.max(0, (index ?? lastIndex) + keys[event.key]),
-        ),
-      );
-    } else if (event.key === "Home") show(0);
-    else if (event.key === "End") show(dates.length - 1);
-    else if (event.key === "Escape") show(null);
-    else return;
-    event.preventDefault();
-  });
-}
-
-function renderBoard() {
-  if (!history?.series.length) {
-    $("deskBoard").innerHTML = "";
-    return;
-  }
-  const rows = history.series
-    .filter((s) => s.points.length)
-    .map((s) => {
-      const last = s.points[s.points.length - 1];
-      const prev = s.points[s.points.length - 2];
-      const change = prev ? last.price - prev.price : null;
-      const trend =
-        change === null
-          ? '<span class="desk-flat">No prior print</span>'
-          : change === 0
-            ? '<span class="desk-flat">Unchanged</span>'
-            : `<span class="${change > 0 ? "desk-up" : "desk-down"}">${change > 0 ? "▲" : "▼"} ${peso.format(Math.abs(change))} · ${Math.abs((change / prev!.price) * 100).toFixed(1)}%</span>`;
-      return { name: seriesName(s), price: last.price, trend };
-    })
-    .sort((a, b) => b.price - a.price)
-    .map(
-      (row) =>
-        `<tr><td>${escapeHtml(row.name)}</td><td class="n">${peso.format(row.price)}</td><td class="n">${row.trend}</td></tr>`,
-    )
-    .join("");
   $("deskBoard").innerHTML =
-    `<table><caption class="desk-cap">Latest print per market</caption><thead><tr><th>Market</th><th class="n">₱ / kg</th><th class="n">Change</th></tr></thead><tbody>${rows}</tbody></table>`;
+    `<table><caption class="desk-sr">Latest price per market</caption><thead><tr><th>Market</th><th class="n">${escapeHtml(data.currency)}/${escapeHtml(data.unit)}</th><th class="n">Change</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
-function renderHint() {
-  if (!history) return;
-  const dates = new Set(
-    history.series.flatMap((s) => s.points.map((p) => p.date)).filter(isDate),
-  ).size;
-  const markets = history.series.filter((s) => s.points.length).length;
-  $("deskHint").textContent = dates
-    ? `${dates} recorded day${dates === 1 ? "" : "s"} · ${markets} market${markets === 1 ? "" : "s"}`
-    : "Waiting for the first DA report";
+function renderPlot() {
+  const data = snapshots.get(source.value)?.data;
+  if (!data?.series.length) return;
+  const series = selectedSeries(data);
+  if (!series.length) return;
+  const latest = series
+    .map((s) => s.points.at(-1)!.date)
+    .sort()
+    .at(-1)!;
+  const start = new Date(latest);
+  if (monthly) start.setUTCMonth(start.getUTCMonth() - (range === 365 ? 12 : range / 30) + 1);
+  else start.setUTCDate(start.getUTCDate() - range + 1);
+  const cutoff = range ? start.toISOString().slice(0, 10) : "";
+  const visible = series
+    .map((s, styleIndex) => ({ ...s, styleIndex, points: s.points.filter((p) => p.date >= cutoff) }))
+    .filter((s) => s.points.length);
+  const dates = new Set(visible.flatMap((s) => s.points.map((p) => p.date)));
+  const money = currencyFormat(data.currency);
+  const label = `Pineapple ${priceLabels.get(source.value)} in ${data.currency} per ${data.unit}, through ${dateLabel(latest, monthly)}`;
+  $("deskHint").textContent =
+    `${dates.size} report${dates.size === 1 ? "" : "s"} · ${data.currency}/${data.unit}`;
+  lastWidth = $("deskChart").clientWidth;
+  renderChart(visible, money, monthly, label);
 }
 
-async function loadSources() {
-  try {
-    const response = await fetch("/api/market/sources", { cache: "no-store" });
-    if (!response.ok) return;
-    const { providers } = (await response.json()) as { providers: Provider[] };
-    const live = providers.filter((p) => p.configured).map((p) => p.label);
-    $("deskSources").textContent = `Sources: ${live.join(", ")}`;
-  } catch {
-    // Source labels are optional; the chart already names its source.
+function renderDesk() {
+  const snapshot = snapshots.get(source.value);
+  const data = snapshot?.data;
+  const status = $("deskStatus");
+  const warnings = [];
+  if (snapshot?.stale && data) warnings.push("History update failed. Showing saved data.");
+  if (snapshot?.loading) warnings.push("Loading earlier reports…");
+  status.textContent = warnings.join(" ");
+  status.hidden = !warnings.length;
+  status.classList.toggle("feed-notice", !!snapshot?.stale);
+  if (source.value === "da") renderRetail();
+  if (!data?.series.length) {
+    const message = !snapshot
+      ? "Loading price history…"
+      : !data
+        ? "Price history is temporarily unavailable. We’ll try again automatically."
+        : snapshot.loading
+          ? "Waiting for price history…"
+          : "No published prices are available for this source.";
+    $("deskChart").innerHTML = `<p class="desk-empty">${message}</p>`;
+    $("deskHint").textContent = "";
+    $("deskBoard").replaceChildren();
+    $("benchmarkPrice").replaceChildren();
+    market.hidden = true;
+    return;
   }
-}
-
-export async function showMarketDesk(force = false) {
-  if (pending || (!force && Date.now() < nextCheck)) return;
-  pending = true;
-  $("deskChart").setAttribute("aria-busy", "true");
-  try {
-    const response = await fetch("/api/pineapple-history?days=0", {
-      signal: AbortSignal.timeout(25000),
-      cache: "no-store",
+  const regions = [...new Set(data.series.map((s) => s.region))];
+  const current = market.value;
+  const options = regions.map((region) => new Option(region, region));
+  if (data.series.length <= 4) options.unshift(new Option("All markets", ""));
+  market.replaceChildren(...options);
+  if (options.some((o) => o.value === current)) market.value = current;
+  market.hidden = regions.length < 2;
+  const series = selectedSeries(data);
+  const money = currencyFormat(data.currency);
+  if (source.value !== "da") {
+    const rows = series.map((s) => {
+      const last = s.points.at(-1)!;
+      const trend = change(last.price, s.points.at(-2), money, monthly);
+      return quote(
+        market.value && s.variety ? s.variety : seriesName(s),
+        last.price,
+        money,
+        data.unit,
+        `<small>${time(last.date, monthly)}</small>${trend}`,
+      );
     });
-    if (!response.ok) throw new Error("History unavailable");
-    history = (await response.json()) as History;
-    nextCheck = Date.now() + 6 * 60 * 60 * 1000;
-    renderChart();
-    renderBoard();
-    renderHint();
-  } catch {
-    if (!history) {
-      $("deskChart").innerHTML =
-        '<p class="desk-empty">Price history is temporarily unavailable. Please check again later.</p>';
-    }
-    nextCheck = Date.now() + 60 * 1000;
-  } finally {
-    pending = false;
-    $("deskChart").removeAttribute("aria-busy");
+    $("benchmarkPrice").innerHTML = `<div class="quotes">${rows.join("")}</div>`;
+    rollAll($("benchmarkPrice"));
   }
-  void loadSources();
+  renderPlot();
+  renderBoard(series, data, money);
 }
 
+function switchSource() {
+  monthly = source.value === "psa";
+  range = monthly ? 365 : source.value === "da" ? 30 : 0;
+  market.replaceChildren();
+  showSource();
+  renderRanges();
+  renderDesk();
+  loadHistory();
+}
+
+export function showMarketDesk() {
+  void price();
+  void providers();
+  loadHistory();
+}
+
+source.onchange = switchSource;
+market.onchange = renderDesk;
+showSource();
 renderRanges();
+renderRetail();
 new ResizeObserver(() => {
-  const width = $("deskChart").clientWidth;
-  if (history && width > 0 && Math.abs(width - lastWidth) > 24) renderChart();
+  requestAnimationFrame(() => {
+    const width = $("deskChart").clientWidth;
+    if (width > 0 && Math.abs(width - lastWidth) > 4) renderPlot();
+  });
 }).observe($("deskChart"));

@@ -349,11 +349,11 @@ function intersects(a: Rect, b: Rect) {
   );
 }
 
-function isGoldenYellow(color: string) {
+function isLeafGreen(color: string) {
   const match = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(color);
   if (!match) return false;
   const [r, g, b] = match.slice(1).map(Number);
-  return r > 180 && g > 130 && b < 150 && r > g && g > b;
+  return g > 90 && g > r + 30 && g > b + 20;
 }
 
 test("hero illustration fills 50% of desktop content width and example readings stay clear in light and dark", async ({
@@ -394,7 +394,7 @@ test("hero illustration fills 50% of desktop content width and example readings 
     });
 
     heroBackgrounds[colorScheme] = metrics.heroBg;
-    expect(isGoldenYellow(metrics.btnBg), `golden accent at ${width} ${colorScheme}`).toBe(true);
+    expect(isLeafGreen(metrics.btnBg), `leaf-green accent at ${width} ${colorScheme}`).toBe(true);
     expect(metrics.readings.length).toBe(3);
     if (width === 1440) {
       const ratio = metrics.farm.width / metrics.contentWidth;

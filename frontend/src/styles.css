@@ -1,25 +1,25 @@
 :root {
   color-scheme: light dark;
-  --ink: #14231d;
-  --muted: #52605b;
-  --accent: #8a5a00;
-  --pressed: #6f4800;
+  --ink: #1a1a18;
+  --muted: #5f5f5a;
+  --accent: #1f6b3a;
+  --pressed: #14502b;
   --on-accent: #fff;
   --gold: #f2b705;
   --gold-hover: #dda900;
   --on-gold: #17130a;
   --surface: #fff;
-  --bg: #f5f7f5;
-  --hero: #f7f9f5;
-  --soft: #e7f3eb;
-  --line: #dde4df;
-  --border: #bcc8c0;
+  --bg: #f7f7f5;
+  --hero: #fafaf8;
+  --soft: #f0f0ec;
+  --line: #e4e4df;
+  --border: #c9c9c2;
   --danger: #ac3228;
   --warning: #8a5307;
   --gutter: max(env(safe-area-inset-left), env(safe-area-inset-right), 5vw);
   --nav: 4.75rem;
   --float: color-mix(in srgb, var(--surface) 92%, transparent);
-  --shadow: 0 6px 24px #172c2218, 0 2px 5px #162c2108;
+  --shadow: 0 6px 24px #00000014, 0 2px 5px #0000000a;
   font:
     100%/1.5 "Inter Variable",
     system-ui,
@@ -33,20 +33,20 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: #f1f6f3;
-    --muted: #b9c6bf;
-    --accent: #f5c542;
-    --pressed: #ffd968;
-    --on-accent: #17130a;
+    --ink: #f2f2ef;
+    --muted: #a8a8a2;
+    --accent: #6fcf97;
+    --pressed: #93e0b3;
+    --on-accent: #10231a;
     --gold: #f5c542;
     --gold-hover: #ffd45e;
     --on-gold: #17130a;
-    --surface: #1c2521;
-    --bg: #111714;
-    --hero: #131c17;
-    --soft: #233e30;
-    --line: #34443b;
-    --border: #627969;
+    --surface: #161616;
+    --bg: #0a0a0a;
+    --hero: #101010;
+    --soft: #222222;
+    --line: #2e2e2e;
+    --border: #555550;
     --warning: #ffca76;
     --danger: #ff9a91;
   }
@@ -158,8 +158,8 @@ button:not(:disabled):active,
 }
 .btn {
   border-radius: 2rem;
-  background: var(--gold);
-  color: var(--on-gold);
+  background: var(--accent);
+  color: var(--on-accent);
   min-height: 2.65rem;
   padding: 0.62rem 1.15rem;
   font-size: 0.9rem;
@@ -168,6 +168,13 @@ button:not(:disabled):active,
   letter-spacing: -0.015em;
 }
 .btn:not(:disabled):hover {
+  background: var(--pressed);
+}
+.btn.sun {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.btn.sun:not(:disabled):hover {
   background: var(--gold-hover);
 }
 .btn.line {
@@ -366,7 +373,7 @@ figure {
   width: 100%;
   height: auto;
   display: block;
-  filter: drop-shadow(0 20px 14px #2d411d29);
+  filter: drop-shadow(0 20px 14px #00000024);
 }
 .reading {
   position: absolute;
@@ -413,7 +420,7 @@ figure {
   top: 100%;
   width: 2px;
   background: #fff;
-  box-shadow: 0 1px 2px #082c1550;
+  box-shadow: 0 1px 2px #00000040;
 }
 .reading::after {
   width: 0.82em;
@@ -424,10 +431,10 @@ figure {
   background: var(--signal);
   box-shadow:
     0 0 0 0.45em #ffffff50,
-    0 2px 7px #142c2344;
+    0 2px 7px #00000038;
 }
 .reading:hover {
-  box-shadow: 0 10px 26px #132d2236;
+  box-shadow: 0 10px 26px #00000024;
 }
 .water {
   left: 3%;
@@ -603,7 +610,7 @@ footer p + p {
     overflow: auto;
     display: none;
     background: var(--surface);
-    box-shadow: 0 15px 20px #14231d15;
+    box-shadow: 0 15px 20px #00000012;
     padding: 0.5rem var(--gutter) 1.25rem;
     font-size: 1.05rem;
   }

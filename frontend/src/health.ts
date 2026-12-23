@@ -1,5 +1,6 @@
 import { S, ZN, TIPS, econBase, fmt, stageOf, growth, tgtW, ndAt } from "./models";
 import { $, $$, escapeHtml } from "./dom";
+import { rollAll } from "./countUp";
 import { clamp, CLS, CCOL } from "./viewer";
 // ---- per-pineapple pinpoint map (2D) ----
 const PM = {
@@ -54,7 +55,7 @@ function pmDraw() {
     reg = S.reg,
     tgt = tgtW(),
     r = S.cur!.radius;
-  c.fillStyle = "#10302b";
+  c.fillStyle = "#1a1a18";
   c.fillRect(0, 0, W, H);
   if (PM.layer === "ndvi" && S.ndvi?.grid) {
     const n = S.ndvi.n,
@@ -297,9 +298,10 @@ function renderHealthSide() {
   $("quality").innerHTML =
     CLS.map(
       (c, i) =>
-        `<div>Class ${c}: <b>${fmt((st.c[i] / st.n) * 100)}%</b> · ${fmt(b.kg[i] / 1000, 1)} t</div><div class="bar"><i style="width:${(st.c[i] / st.n) * 100}%;background:${CCOL[i]}"></i></div>`,
+        `<div>Class ${c}: <b data-roll="class-${c}">${fmt((st.c[i] / st.n) * 100)}%</b> · <span data-roll="class-${c}-t">${fmt(b.kg[i] / 1000, 1)} t</span></div><div class="bar"><i style="width:${(st.c[i] / st.n) * 100}%;background:${CCOL[i]}"></i></div>`,
     ).join("") +
     `<p class="note2">Whole-field estimate: ${fmt(b.plants)} bearing plants · ${fmt(b.totalKg / 1000, 1)} t. Class rules: A ≥ 85% of target weight and health ≥ 70%; B ≥ 70%; C ≥ 50%; D below.</p>`;
+  rollAll($("quality"));
 }
 function renderNdviInfo(state?: string) {
   const sc = S.ndvi?.scenes || [];

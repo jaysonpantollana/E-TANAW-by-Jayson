@@ -19,6 +19,8 @@ export function $<K extends string>(id: K) {
 export const $$ = <T extends HTMLElement = HTMLElement>(selector: string) => [
   ...document.querySelectorAll<T>(selector),
 ];
+export const cssVar = (name: string, fallback = "") =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 export const escapeHtml = (value: string | number) =>
   String(value)
     .replaceAll("&", "&amp;")

@@ -1,5 +1,6 @@
 import { CFG, DEF, PRESETS, S, econBase, econ, fmt, peso, saveCfg, validMarket } from "./models";
-import { $, $$, escapeHtml } from "./dom";
+import { $, $$, escapeHtml, cssVar } from "./dom";
+import { rollAll } from "./countUp";
 import { CCOL, CLS } from "./viewer";
 
 function renderMarketInputs() {
@@ -65,7 +66,10 @@ function renderMarketOut() {
     ann = (e.roi * 12) / b.cycle,
     bePrice = b.fixed / Math.max(1, b.totalKg) + b.varKg,
     avgP = e.rev / Math.max(1, b.totalKg);
-  const tc = (s: boolean) => (s ? "background:#e1f3bd" : "background:#ffd8cf"),
+  const tc = (s: boolean) =>
+      s
+        ? "background:color-mix(in srgb, var(--accent) 16%, var(--surface))"
+        : "background:color-mix(in srgb, var(--danger) 14%, var(--surface))",
     ranks = S.places
       .map((p, i) => ({ p, i, net: avgP - (p.km * 1.3 * m.rate) / 1000 }))
       .sort((a, c) => c.net - a.net);
@@ -140,8 +144,8 @@ function renderMarketOut() {
   ];
   const reality = `<div class="card"><h3>Reality check <small>benchmarks checked 14 Nov 2026</small></h3><div class="list">${chk.map(([sv, t, d]) => `<div class="sev-${sv}"><b>${t}</b><small>${d}</small></div>`).join("")}</div></div>`;
   $("mkOut").innerHTML =
-    `<div class="mkk"><div class="card kpi t-sun"><span>Total plantation cost</span><b class="num">${peso(e.cost)}</b><small>${peso(e.cost / b.area)} per ha</small></div><div class="card kpi t-lime"><span>Projected revenue</span><b class="num">${peso(e.rev)}</b><small>${fmt(b.totalKg / 1000, 1)} t sellable · ${fmt(b.totalKg / 1000 / b.area, 1)} t/ha</small></div>
-    <div class="card kpi t-sky"><span>Net profit</span><b class="num">${peso(e.profit)}</b><small>${peso(e.profit / b.area)} per ha</small></div><div class="card kpi t-coral"><span>ROI per crop cycle</span><b class="num">${fmt(e.roi)}%</b><small>${cyc}-month cycle · ${fmt(ann)}% per year</small></div></div>
+    `<div class="mkk"><div class="card kpi t-sun"><span>Total plantation cost</span><b class="num" data-roll="mk-cost">${peso(e.cost)}</b><small>${peso(e.cost / b.area)} per ha</small></div><div class="card kpi t-lime"><span>Projected revenue</span><b class="num" data-roll="mk-rev">${peso(e.rev)}</b><small>${fmt(b.totalKg / 1000, 1)} t sellable · ${fmt(b.totalKg / 1000 / b.area, 1)} t/ha</small></div>
+    <div class="card kpi t-sky"><span>Net profit</span><b class="num" data-roll="mk-profit">${peso(e.profit)}</b><small>${peso(e.profit / b.area)} per ha</small></div><div class="card kpi t-coral"><span>ROI per crop cycle</span><b class="num" data-roll="mk-roi">${fmt(e.roi)}%</b><small>${cyc}-month cycle · ${fmt(ann)}% per year</small></div></div>
     ${reality}<div class="card"><h3>Revenue by quality class <small>${fmt(b.area, 2)} ha · ${fmt(b.plants)} bearing plants (${S.hSrc})</small></h3>${stackRow(
       b.kg.map((v, i) => v * b.price[i]),
       CCOL,
@@ -151,7 +155,7 @@ function renderMarketOut() {
       costRows.map(([, v]) => v),
       COL,
     )}<table>${costRows.map(([k, v], i) => `<tr><td><span class="cl" style="background:${COL[i % 9]}"></span>${k}</td><td class="n">${peso(v)}</td><td class="n">${fmt((v / (costTot || 1)) * 100)}%</td></tr>`).join("")}</table><p class="note2">Break-even farm-gate price: <b>${peso(bePrice)}/kg</b> · current average realised price: <b>${peso(avgP)}/kg</b></p></div>
-    <div class="card"><h3>Cash flow over the crop cycle <small>${be > 0 ? "break-even in month " + be : "no break-even inside the cycle"}</small></h3><svg viewBox="0 0 300 115" style="width:100%"><line x1="10" x2="290" y1="${Y(0)}" y2="${Y(0)}" stroke="#bbb" stroke-dasharray="3"/><polyline fill="none" stroke="#0b4a43" stroke-width="2.5" points="${cumul.map((v, i) => `${X(i)},${Y(v)}`).join(" ")}"/><text x="10" y="112" font-size="8">month 0</text><text x="250" y="112" font-size="8">month ${M}</text></svg></div>
+    <div class="card"><h3>Cash flow over the crop cycle <small>${be > 0 ? "break-even in month " + be : "no break-even inside the cycle"}</small></h3><svg viewBox="0 0 300 115" style="width:100%"><line x1="10" x2="290" y1="${Y(0)}" y2="${Y(0)}" stroke="${cssVar("--line", "#e4e4df")}" stroke-dasharray="3"/><polyline fill="none" stroke="${cssVar("--accent", "#1f6b3a")}" stroke-width="2.5" points="${cumul.map((v, i) => `${X(i)},${Y(v)}`).join(" ")}"/><text x="10" y="112" font-size="8" fill="${cssVar("--muted", "#5f5f5a")}">month 0</text><text x="250" y="112" font-size="8" fill="${cssVar("--muted", "#5f5f5a")}">month ${M}</text></svg></div>
     <div class="card"><h3>ROI sensitivity <small>price change (rows) × yield change (columns)</small></h3><table class="sens"><tr><th></th>${[-20, -10, 0, 10, 20].map((y) => `<th>${y > 0 ? "+" : ""}${y}% yield</th>`).join("")}</tr>${grid}</table></div>
     <div class="card"><h3>Where to sell <small>nearby buyers from OpenStreetMap · road distance ≈ 1.3 × straight line</small></h3>
       <table><tr><th></th><th>Outlet</th><th>Type</th><th class="n">km</th><th class="n">Haul ₱/ton</th></tr><tr><td><input type="radio" name="outlet" aria-label="Farm-gate" value="farm" ${!b.out ? "checked" : ""}></td><td>Farm-gate (buyer collects)</td><td>Contract / trader</td><td class="n">0</td><td class="n">0</td></tr>
@@ -159,6 +163,7 @@ function renderMarketOut() {
       <p class="note2">Listed nearest first by net price after hauling. Prices per class are the same for every outlet; set them to what each buyer actually offers. For official prices see PSA farmgate price reports and DA price monitoring.</p></div>
     <div class="card"><h3>Benchmark vs national average <small>PSA 2019</small></h3><table><tr><th></th><th class="n">Your projection</th><th class="n">PSA national avg</th></tr><tr><td>Yield (t/ha)</td><td class="n">${fmt(b.totalKg / 1000 / b.area, 1)}</td><td class="n">44 (DA) · 41.6 (PSA 2019)</td></tr><tr><td>Farm-gate price (₱/kg)</td><td class="n">${fmt(avgP, 2)}</td><td class="n">18.8 (Region 10, 2025) · 10.89 (2019)</td></tr><tr><td>Cost (₱/ha)</td><td class="n">${fmt(e.cost / b.area)}</td><td class="n">${fmt(bm.cost)}</td></tr><tr><td>Net return (₱/ha)</td><td class="n">${fmt(e.profit / b.area)}</td><td class="n">${fmt(bm.net)}</td></tr></table>
       <p class="note2">Sources: PSA Region 10 Q1 2025 pineapple value (₱7.13 billion) divided by volume (378,682 MT) gives about ₱18.8/kg (my calculation); IndexBox 2026 market report for grade price ranges; Department of Agriculture 2025 yield projection (about 44 t/ha); PSA cost-and-returns 2019 (via Manila Bulletin); UPLB study of the Del Monte plantation (2013). The largest regional processing buyer is the Del Monte complex in Bugo, Cagayan de Oro. Projections are model estimates, not guarantees.</p></div>`;
+  rollAll($("mkOut"));
   $$<HTMLInputElement>("input[name=outlet]").forEach(
     (r) =>
       (r.onchange = () => {

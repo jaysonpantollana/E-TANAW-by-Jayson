@@ -1,16 +1,16 @@
 """Read the DA Daily Price Index and Google News RSS without browser requests."""
 
-from datetime import date, datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
-from io import BytesIO
 import logging
 import os
 import re
 import time
+from datetime import UTC, date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from io import BytesIO
 from urllib.parse import quote_plus, urljoin, urlsplit
 
-from defusedxml import ElementTree
 import httpx
+from defusedxml import ElementTree
 from pypdf import PdfReader
 
 log = logging.getLogger(__name__)
@@ -20,14 +20,27 @@ QUERY = "pineapple Philippines (agriculture OR farming OR prices OR exports) whe
 NEWS = f"https://news.google.com/rss/search?q={quote_plus(QUERY)}&hl=en-PH&gl=PH&ceid=PH:en"
 HEADERS = {"User-Agent": "PineTwin/1.0 (agricultural price monitoring)"}
 MANILA = timezone(timedelta(hours=8))
-MONTHS = "january february march april may june july august september october november december".split()
+MONTHS = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+]
 REPORT_DATE = re.compile(
-    r"\b(" + "|".join(MONTHS) + r")\s+(\d{1,2}),?\s+(\d{4})\b", re.I
+    r"\b(" + "|".join(MONTHS) + r")\s+(\d{1,2}),?\s+(\d{4})\b", re.IGNORECASE
 )
 REGION = re.compile(
     r"^(?:National Capital Region(?:\s*\(NCR\))?|NCR|Region\s+(?:[IVX]+|\d+)(?:-[AB])?"
     r"(?:\s*(?:[-–:]|\().+)?|[A-Za-z -]+ Region(?:\s*\([A-Za-z -]+\))?)$",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -47,18 +60,46 @@ def download(client: httpx.Client, url: str, limit: int, deadline: float) -> byt
         return bytes(data)
 
 
-def report_url(html: str) -> str:
-    # The DA lists newest first, with weekly and regional archives on the same page.
-    for href in re.findall(r"""\bhref\s*=\s*["']([^"']+\.pdf)["']""", html, re.I):
-        url = urljoin(INDEX, href)
-        if re.fullmatch(
-            r"https://(?:www\.)?da\.gov\.ph/wp-content/uploads/\d{4}/\d{2}/"
-            r"Daily-Price-Index-[\w.-]+\.pdf",
-            url,
-            re.I,
+DA_LINK = re.compile(
+    r"https://(?:www\.)?da\.gov\.ph/wp-content/uploads/\d{4}/\d{2}/"
+    r"(?:Revised-)?Daily-Price-Index-([a-z]+)-(\d{1,2})-(\d{4})(?:-\d+)?\.pdf",
+    re.IGNORECASE,
+)
+
+
+def report_links(html: str) -> dict[str, str]:
+    """Map report dates to official daily PDFs, excluding weekly and holiday guides."""
+    links = {}
+    today = datetime.now(MANILA).date()
+    for href in re.findall(
+        r"""\bhref\s*=\s*["']([^"']+\.pdf)["']""", html, re.IGNORECASE
+    ):
+        if "daily-price-index-" not in href.lower():
+            continue
+        try:
+            url = urljoin(INDEX, href)
+        except ValueError:
+            continue
+        match = DA_LINK.fullmatch(url)
+        if not match:
+            continue
+        month, day, year = match.groups()
+        try:
+            stamp = date(int(year), MONTHS.index(month.lower()) + 1, int(day))
+        except ValueError:
+            continue
+        if stamp <= today and (
+            stamp.isoformat() not in links or "/revised-" in url.lower()
         ):
-            return url
-    raise ValueError("Missing daily DA report link")
+            links[stamp.isoformat()] = url
+    if not links:
+        raise ValueError("Missing daily DA report link")
+    return links
+
+
+def report_url(html: str) -> str:
+    links = report_links(html)
+    return links[max(links)]
 
 
 def parse_prices(text: str) -> dict:
@@ -67,8 +108,10 @@ def parse_prices(text: str) -> dict:
     stamp = REPORT_DATE.search(header)
     if (
         not stamp
-        or not re.search(r"daily price index", header, re.I)
-        or not re.search(r"(?:prevailing|average)\s+retail\s+price", header, re.I)
+        or not re.search(r"daily price index", header, re.IGNORECASE)
+        or not re.search(
+            r"(?:prevailing|average)\s+retail\s+price", header, re.IGNORECASE
+        )
     ):
         raise ValueError("Unrecognized DA report")
     month, day, year = stamp.groups()
@@ -79,7 +122,7 @@ def parse_prices(text: str) -> dict:
         re.search(
             r"agri-fishery commodities except eggs?\s*:\s*pesos?\s+per\s+kilogram",
             text,
-            re.I,
+            re.IGNORECASE,
         )
     )
     region = None
@@ -95,24 +138,29 @@ def parse_prices(text: str) -> dict:
             r"Pineapple\b(.*?)\s+(?:₱|PHP)?\s*(\d{1,4}(?:\.\d{1,2})?)"
             r"(?:\s*/\s*kg)?",
             line,
-            re.I,
+            re.IGNORECASE,
         )
         if not region or not row:
             continue
         spec, amount = row.groups()
-        if not kg_default and not re.search(r"\b(?:kg|kilogram)\b", line, re.I):
+        if not kg_default and not re.search(
+            r"\b(?:kg|kilogram)\b", line, re.IGNORECASE
+        ):
             continue
         if re.search(
             r"\b(?:pieces?|pcs?|cans?|juice|slices?|dried|bottles?|pack|each|g|grams?|lbs?)\b",
             spec,
-            re.I,
+            re.IGNORECASE,
         ):
             continue
-        spec = re.sub(r"\b1\s*(?:kg|kilogram)\b", "", spec, flags=re.I)
-        if re.search(r"\d", re.sub(r"\bMD-?2\b", "", spec, flags=re.I)):
+        spec = re.sub(r"\b1\s*(?:kg|kilogram)\b", "", spec, flags=re.IGNORECASE)
+        if re.search(r"\d", re.sub(r"\bMD-?2\b", "", spec, flags=re.IGNORECASE)):
             continue
         variety = re.sub(
-            r"\b(?:ripe|variety|kg|kilogram|per|average)\b", "", spec, flags=re.I
+            r"\b(?:ripe|variety|kg|kilogram|per|average)\b",
+            "",
+            spec,
+            flags=re.IGNORECASE,
         )
         variety = (
             " ".join(re.sub(r"[(),:/]", " ", variety).strip(" -–").split()) or None
@@ -131,21 +179,30 @@ def parse_prices(text: str) -> dict:
     }
 
 
-def fetch_prices() -> dict:
-    deadline = time.monotonic() + 12
-    with httpx.Client(headers=HEADERS) as client:
-        index = download(client, INDEX, 4_000_000, deadline)
-        url = report_url(index.decode("utf-8", errors="replace"))
-        pdf = download(client, url, 6_000_000, deadline)
+def fetch_report(client: httpx.Client, day: str, url: str, deadline: float) -> dict:
+    pdf = download(client, url, 6_000_000, deadline)
     if not pdf.startswith(b"%PDF-"):
         raise ValueError("DA did not return a PDF")
     reader = PdfReader(BytesIO(pdf))
     if len(reader.pages) > 50:
         raise ValueError("Unexpected DA report length")
-    return parse_prices("\n".join(page.extract_text() for page in reader.pages))
+    report = parse_prices("\n".join(page.extract_text() for page in reader.pages))
+    if report["lastUpdated"] != day:
+        raise ValueError("DA report date differs from index")
+    report["sourceUrl"] = url
+    return report
 
 
-def parse_news(xml: bytes) -> list[dict]:
+def fetch_prices() -> dict:
+    deadline = time.monotonic() + 15
+    with httpx.Client(headers=HEADERS) as client:
+        index = download(client, INDEX, 4_000_000, deadline)
+        links = report_links(index.decode("utf-8", errors="replace"))
+        latest = max(links)
+        return fetch_report(client, latest, links[latest], deadline)
+
+
+def parse_news(xml: bytes, limit: int = 6) -> list[dict]:
     items = []
     root = ElementTree.fromstring(xml, forbid_dtd=True)
     for item in root.findall("./channel/item"):
@@ -161,7 +218,7 @@ def parse_news(xml: bytes) -> list[dict]:
         if (
             url.scheme != "https"
             or not url.hostname
-            or url.username
+            or url.username is not None
             or dt.tzinfo is None
             or not source
         ):
@@ -173,13 +230,13 @@ def parse_news(xml: bytes) -> list[dict]:
                     "title": title,
                     "link": link,
                     "source": source,
-                    "pubDate": dt.astimezone(timezone.utc).isoformat(),
+                    "pubDate": dt.astimezone(UTC).isoformat(),
                 }
             )
     recent = {}
     for article in sorted(items, key=lambda a: a["pubDate"], reverse=True):
         recent.setdefault(article["link"], article)
-        if len(recent) == 6:
+        if len(recent) == limit:
             break
     if not recent:
         raise ValueError("No usable Google News articles")
@@ -187,15 +244,19 @@ def parse_news(xml: bytes) -> list[dict]:
 
 
 def _clean_article(title: str, link: str, source: str, published: str) -> dict | None:
+    if not all(
+        isinstance(s, str) and s.strip() for s in (title, source, link, published)
+    ):
+        return None
     try:
         url = urlsplit(link)
-        dt = datetime.fromisoformat(published.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(published)
     except (ValueError, TypeError, AttributeError):
         return None
     if (
         url.scheme != "https"
         or not url.hostname
-        or url.username
+        or url.username is not None
         or dt.tzinfo is None
         or not title
         or not source
@@ -205,93 +266,95 @@ def _clean_article(title: str, link: str, source: str, published: str) -> dict |
         "title": title.strip(),
         "link": link,
         "source": source.strip(),
-        "pubDate": dt.astimezone(timezone.utc).isoformat(),
+        "pubDate": dt.astimezone(UTC).isoformat(),
     }
 
 
-def _api_news() -> list[dict]:
-    """Optional paid or keyed feeds; a missing key or failure never breaks the RSS feed."""
+NEWS_APIS = {
+    "gnews": ("GNews", "https://gnews.io/api/v4/search", {"lang": "en", "max": 10}),
+    "newsapi": (
+        "NewsAPI",
+        "https://newsapi.org/v2/everything",
+        {"language": "en", "sortBy": "publishedAt", "pageSize": 10},
+    ),
+}
+TOPICS = {
+    "Weather": r"typhoon|flood|rainfall|drought|heatwave|el ni[n\u00f1]o|weather|storm|climate",
+    "Trade": r"\b(?:(?:ex|im)port(?:s|ed|ing|ers?)?|tariffs?|trade|shipments?|freight|logistics|shipping|port closure|ban)\b",
+    "Supply": r"harvest|crop|grower|farm|supply|yield|plantation|output|production|pest|disease|shortage",
+    "Prices": r"\b(?:prices?|pricing|costs?|expensive|cheaper|inflation)\b|\u20b1|/kg",
+    "Demand": r"demand|sales|consumption|market|buyer|retail",
+}
+
+
+def fetch_api_news(provider):
+    label, url, params = NEWS_APIS[provider]
+    response = httpx.get(
+        url,
+        timeout=6,
+        headers={"X-Api-Key": os.environ[provider.upper() + "_KEY"]},
+        params={
+            **params,
+            "q": "pineapple AND (Philippines OR price OR exports OR harvest OR supply)",
+        },
+    )
+    response.raise_for_status()
     articles = []
-    gnews = os.getenv("GNEWS_KEY")
-    if gnews:
-        try:
-            r = httpx.get(
-                "https://gnews.io/api/v4/search",
-                timeout=6,
-                params={
-                    "q": '"pineapple" Philippines',
-                    "lang": "en",
-                    "max": 10,
-                    "token": gnews,
-                },
-            )
-            r.raise_for_status()
-            articles += [
-                a
-                for item in r.json().get("articles", [])
-                if (
-                    a := _clean_article(
-                        item.get("title", ""),
-                        item.get("url", ""),
-                        (item.get("source") or {}).get("name", "GNews"),
-                        item.get("publishedAt", ""),
-                    )
-                )
-            ]
-        except Exception:
-            log.warning("GNews fetch failed", exc_info=True)
-    newsapi = os.getenv("NEWSAPI_KEY")
-    if newsapi:
-        try:
-            r = httpx.get(
-                "https://newsapi.org/v2/everything",
-                timeout=6,
-                params={
-                    "q": "pineapple Philippines",
-                    "language": "en",
-                    "sortBy": "publishedAt",
-                    "pageSize": 10,
-                    "apiKey": newsapi,
-                },
-            )
-            r.raise_for_status()
-            articles += [
-                a
-                for item in r.json().get("articles", [])
-                if (
-                    a := _clean_article(
-                        item.get("title", ""),
-                        item.get("url", ""),
-                        (item.get("source") or {}).get("name", "NewsAPI"),
-                        item.get("publishedAt", ""),
-                    )
-                )
-            ]
-        except Exception:
-            log.warning("NewsAPI fetch failed", exc_info=True)
+    for item in response.json()["articles"]:
+        if not isinstance(item, dict) or not isinstance(item.get("source"), dict):
+            continue
+        article = _clean_article(
+            item.get("title"),
+            item.get("url"),
+            item["source"].get("name", label),
+            item.get("publishedAt"),
+        )
+        if article:
+            articles.append(article)
+    articles = market_news(articles)
+    if not articles:
+        raise ValueError("No usable news articles")
     return articles
 
 
-def fetch_news() -> list[dict]:
-    articles, errors = [], []
-    try:
-        with httpx.Client(headers=HEADERS) as client:
-            articles = parse_news(
-                download(client, NEWS, 2_000_000, time.monotonic() + 8)
-            )
-    except Exception as error:
-        errors.append(error)
-    articles += _api_news()
-    unique = {}
+def market_news(articles):
+    """Classify the subject of a headline without inferring a price direction."""
+    now = datetime.now(UTC)
+    unique, seen_links = {}, set()
     for article in sorted(articles, key=lambda a: a["pubDate"], reverse=True):
-        unique.setdefault(article["title"].casefold(), article)
-    if not unique:
-        raise errors[0] if errors else ValueError("No usable news articles")
+        title = article["title"].casefold()
+        published = datetime.fromisoformat(article["pubDate"])
+        if not now - timedelta(days=30) <= published <= now + timedelta(minutes=5):
+            continue
+        if not re.search(r"\bpineapples?\b", title) or article["link"] in seen_links:
+            continue
+        topic = next(
+            (t for t, pattern in TOPICS.items() if re.search(pattern, title)), None
+        )
+        if topic:
+            seen_links.add(article["link"])
+            unique.setdefault(
+                re.sub(r"\W+", " ", title).strip(), {**article, "topic": topic}
+            )
     return list(unique.values())[:6]
 
 
-def provider_status() -> list[dict]:
-    """Which market sources this deployment can actually read, and how each is reached."""
+def fetch_news():
+    with httpx.Client(headers=HEADERS) as client:
+        articles = parse_news(
+            download(client, NEWS, 2_000_000, time.monotonic() + 8), limit=100
+        )
+    relevant = market_news(articles)
+    if not relevant:
+        raise ValueError("No recent pineapple market headlines")
+    return relevant
+
+
+def rss_enabled():
+    return os.getenv("PINETWIN_GOOGLE_NEWS", "1") != "0"
+
+
+def provider_status():
     return [
         {
             "id": "da",
@@ -300,21 +363,30 @@ def provider_status() -> list[dict]:
             "role": "Retail prices",
             "configured": True,
             "free": True,
+            "url": INDEX,
+            "cadence": "Daily",
         },
         {
-            "id": "gnews",
-            "label": "GNews",
-            "access": "REST API",
+            "id": "rss",
+            "label": "Google News",
+            "access": "RSS",
             "role": "Market news",
-            "configured": bool(os.getenv("GNEWS_KEY")),
-            "free": "tier",
+            "configured": rss_enabled(),
+            "free": True,
+            "url": NEWS,
+            "cadence": "Every 5 minutes",
         },
-        {
-            "id": "newsapi",
-            "label": "NewsAPI",
-            "access": "REST API",
-            "role": "Market news",
-            "configured": bool(os.getenv("NEWSAPI_KEY")),
-            "free": "tier",
-        },
+        *[
+            {
+                "id": k,
+                "label": name,
+                "access": "REST API",
+                "role": "Market news",
+                "configured": bool(os.getenv(k.upper() + "_KEY")),
+                "free": "tier",
+                "url": "https://gnews.io/" if k == "gnews" else "https://newsapi.org/",
+                "cadence": "Every 15 minutes",
+            }
+            for k, (name, _, _) in NEWS_APIS.items()
+        ],
     ]

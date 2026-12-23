@@ -47,16 +47,16 @@ import {
   type Satellite,
   type Forecast,
 } from "./models";
-import { $, $$, api, toast, message, escapeHtml } from "./dom";
+import { $, $$, api, toast, message, escapeHtml, cssVar } from "./dom";
+import { rollAll, rollNumber } from "./countUp";
 import { renderMarket } from "./market";
 import { showMarketBrief } from "./marketBrief";
 import { PM, pmIndex, pmQueue, pmReset, renderHealthSide, renderNdviInfo, showPineapple } from "./health";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const busy = () => $("topbar").classList.toggle("on", !!(S.job || S.opening || booting));
-const countTo = (el: HTMLElement, to: number, suffix = "") => {
-  el.textContent = fmt(to) + suffix;
-};
+const countTo = (el: HTMLElement, to: number, suffix = "") =>
+  rollNumber(el, fmt(to) + suffix, el.id);
 let booting = true;
 
 // ---- routing ----
@@ -116,7 +116,7 @@ function place(coords: L.LatLng) {
   const r = +$("radius").value;
   circle
     ? circle.setLatLng(ll).setRadius(r)
-    : (circle = L.circle(ll, { radius: r, color: "#0b4a43", fillColor: "#ffc531", fillOpacity: 0.25 }).addTo(
+    : (circle = L.circle(ll, { radius: r, color: cssVar("--accent", "#1f6b3a"), fillColor: "#ffc531", fillOpacity: 0.25 }).addTo(
         map,
       ));
   $("go").disabled = !!S.job;
@@ -481,9 +481,10 @@ function renderWxBar() {
         ["Soil moisture", sm == null ? "n/a" : fmt(sm * 100) + "%", sl],
         ["Soil temp", w.soilT == null ? "n/a" : w.soilT + "°C", "surface"],
       ]
-        .map(([k, v, x]) => `<div class="wt"><small>${k}</small><b>${v}</b><em>${x}</em></div>`)
+        .map(([k, v, x]) => `<div class="wt"><small>${k}</small><b data-roll="${k}">${v}</b><em>${x}</em></div>`)
         .join("")
     : '<div class="mute">Live weather unavailable. Check your connection.</div>';
+  rollAll($("wxTiles"));
 }
 
 // ---- alerts, plan, confidence ----
@@ -575,8 +576,13 @@ function renderPheno() {
         : "–",
     ],
   ]
-    .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`)
+    .map(([k, v]) => {
+      const text = String(v);
+      const label = escapeHtml(k);
+      return `<div><small>${label}</small>${/^\d/.test(text) ? `<b data-roll="${label}">${text}</b>` : `<b>${text}</b>`}</div>`;
+    })
     .join("");
+  rollAll($("fc"));
   const mx = Math.max(m.gH, ...m.gdd),
     pts = m.gdd
       .filter((_, i) => i % 6 === 0)
@@ -584,7 +590,7 @@ function renderPheno() {
       .join(" "),
     X = (S.dap / (m.gdd.length - 1)) * 290 + 5;
   $("gddChart").innerHTML =
-    `<polyline fill="none" stroke="#3f9a4a" stroke-width="2.5" points="${pts}"/><line x1="5" x2="295" y1="${112 - (m.gF / mx) * 100}" y2="${112 - (m.gF / mx) * 100}" stroke="#ffc531" stroke-dasharray="3"/><line x1="5" x2="295" y1="${112 - (m.gH / mx) * 100}" y2="${112 - (m.gH / mx) * 100}" stroke="#ff6b4a" stroke-dasharray="3"/><line x1="${X}" x2="${X}" y1="5" y2="115" stroke="#0b4a43"/><text x="8" y="${108 - (m.gF / mx) * 100}" font-size="8" fill="#b9831a">forcing</text><text x="8" y="${108 - (m.gH / mx) * 100}" font-size="8" fill="#d6452a">harvest</text>`;
+    `<polyline fill="none" stroke="#3f9a4a" stroke-width="2.5" points="${pts}"/><line x1="5" x2="295" y1="${112 - (m.gF / mx) * 100}" y2="${112 - (m.gF / mx) * 100}" stroke="#ffc531" stroke-dasharray="3"/><line x1="5" x2="295" y1="${112 - (m.gH / mx) * 100}" y2="${112 - (m.gH / mx) * 100}" stroke="#ff6b4a" stroke-dasharray="3"/><line x1="${X}" x2="${X}" y1="5" y2="115" stroke="${cssVar("--ink", "#1a1a18")}"/><text x="8" y="${108 - (m.gF / mx) * 100}" font-size="8" fill="#b9831a">forcing</text><text x="8" y="${108 - (m.gH / mx) * 100}" font-size="8" fill="#d6452a">harvest</text>`;
 }
 function renderCfg() {
   const f = [
@@ -670,7 +676,7 @@ $("play").onclick = () => {
 const ring = (p: number) => {
   const c = 2 * Math.PI * 30,
     k = p > 75 ? "#3f9a4a" : p > 55 ? "#e6a912" : "#ff6b4a";
-  return `<div class="ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" fill="none" stroke="#ffffffaa" stroke-width="8"/><circle cx="37" cy="37" r="30" fill="none" stroke="${k}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(c * p) / 100} ${c}" transform="rotate(-90 37 37)"/></svg><b class="num">${p}%</b></div>`;
+  return `<div class="ring"><svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" fill="none" stroke="${cssVar("--line", "#e4e4df")}" stroke-width="8"/><circle cx="37" cy="37" r="30" fill="none" stroke="${k}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(c * p) / 100} ${c}" transform="rotate(-90 37 37)"/></svg><b class="num" data-roll="health">${p}%</b></div>`;
 };
 let lastKey = "";
 function renderAll() {
@@ -692,6 +698,7 @@ function renderAll() {
   $("dashSub").textContent =
     `${S.cur.lat.toFixed(4)}, ${S.cur.lon.toFixed(4)} · ${S.cur.radius} m radius · ${m ? stageOf(S.dap) + " · " : ""}${fmt(b.plants)} bearing plants (${fmt(b.area, 1)} ha)`;
   $("kHealth").innerHTML = ring(Math.round(st.avg * 100));
+  rollAll($("kHealth"));
   $("kHealthSrc").textContent = S.hSrc.startsWith("satellite") ? "measured" : "simulated";
   $("alertCount").textContent = String(real);
   $("kDaysSub").textContent =
@@ -755,9 +762,10 @@ function renderAll() {
         ["Soil moisture (model)", soil],
         ["Crop vigour (NDVI mean)", S.ndvi ? (S.ndvi.scenes[0]?.mean ?? "–") : "simulated"],
       ]
-        .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`)
+        .map(([k, v]) => `<div><small>${k}</small><b data-roll="${k}">${v}</b></div>`)
         .join("")
     : '<div class="mute">Weather unavailable</div>';
+  rollAll($("live"));
   $("weather").innerHTML = w
     ? w.daily.time
         .map(
@@ -775,7 +783,7 @@ function drawDash() {
     s = Math.min(W, H) / (2 * S.rf * 1.05),
     c = cv.getContext("2d")!,
     d = S.data;
-  c.fillStyle = "#10302b";
+  c.fillStyle = "#1a1a18";
   c.fillRect(0, 0, W, H);
   const step = Math.max(1, Math.floor(d.x.length / 40000));
   for (let i = 0; i < d.x.length; i += step) {

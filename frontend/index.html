@@ -7,6 +7,8 @@
       name="description"
       content="Map a pineapple field, explore its 3D twin, check plant health, forecast harvests and estimate costs and returns with PineTwin."
     />
+    <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <title>PineTwin · 3D digital twin for pineapple farms</title>
   </head>
   <body data-page="home">
@@ -358,27 +360,35 @@
         <div class="market-brief">
           <section class="card desk" aria-labelledby="deskTitle">
             <div class="desk-head">
-              <div>
-                <h2 id="deskTitle">Pineapple price</h2>
-                <p id="deskLive" class="desk-live">DA Bantay Presyo · daily</p>
-              </div>
-              <a class="report-link" href="https://www.da.gov.ph/price-monitoring/" target="_blank" rel="noopener noreferrer">
-                DA Bantay Presyo <i data-lucide="arrow-up-right"></i>
-              </a>
+              <h2 id="deskTitle">Pineapple prices</h2>
+              <select id="deskSource" aria-label="Price source">
+                <option value="da">Retail · DA</option>
+              </select>
             </div>
-            <div id="retailPrice" aria-live="polite"></div>
+            <div class="desk-summary">
+              <select id="deskMarket" aria-label="Market to chart" hidden></select>
+              <div id="retailPrice" aria-live="polite"></div>
+              <div id="benchmarkPrice" aria-live="polite" hidden></div>
+            </div>
             <div class="desk-controls">
               <div id="deskRange" class="seg" role="group" aria-label="Price history range"></div>
               <p id="deskHint" class="desk-hint"></p>
             </div>
-            <div id="deskChart" class="desk-chart"></div>
+            <div id="deskChart" class="desk-chart"><p class="desk-empty">Loading price history…</p></div>
+            <p id="deskStatus" role="status" hidden></p>
             <div id="deskBoard" class="desk-board"></div>
-            <p id="deskSources" class="desk-sources"></p>
+            <div class="desk-foot">
+              <p id="deskLive"></p>
+              <details id="deskSources" hidden>
+                <summary>Data sources</summary>
+                <ul id="deskProviders"></ul>
+              </details>
+            </div>
           </section>
           <section class="card headlines" aria-labelledby="newsTitle">
             <div class="head">
-              <h2 id="newsTitle">Agriculture news</h2>
-              <small>Via Google News</small>
+              <h2 id="newsTitle">Pineapple news</h2>
+              <small>Manila time</small>
             </div>
             <div id="marketNews" aria-live="polite"></div>
           </section>

@@ -1,13 +1,15 @@
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
+from defusedxml.common import DTDForbidden
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from defusedxml.common import DTDForbidden
 
 from backend import market_api
 from backend.market_sources import parse_news, parse_prices, report_url
@@ -99,6 +101,13 @@ class Routes(TestCase):
     def setUp(self):
         self.cache = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.object(market_api, "CACHE", self.cache))
+        self.enterContext(patch.object(market_api, "bundled_history", return_value=[]))
+        self.enterContext(patch.object(market_api, "fetch_history", return_value=[]))
+        self.enterContext(
+            patch.dict(
+                os.environ, GNEWS_KEY="", NEWSAPI_KEY="", PINETWIN_GOOGLE_NEWS="1"
+            )
+        )
         self.enterContext(patch.object(market_api.log, "warning"))
         app = FastAPI()
         app.include_router(market_api.router)
@@ -127,6 +136,17 @@ class Routes(TestCase):
             self.assertEqual(self.client.get(self.url).json(), original.json())
         self.assertEqual(self.price.call_count, 3)
 
+    def test_cold_outage_uses_dated_archive_with_notice(self):
+        self.price.side_effect = TimeoutError()
+        market_api.bundled_history.return_value = [
+            {"date": "2025-12-20", "price": 110, "region": "NCR", "variety": None},
+            {"date": "2025-12-21", "price": 105, "region": "NCR", "variety": None},
+        ]
+        result = self.client.get(self.url)
+        self.assertEqual(result.headers["X-Data-Stale"], "true")
+        self.assertEqual(result.json()["lastUpdated"], "2025-12-21")
+        self.assertEqual(result.json()["prices"][0]["previous"]["price"], 110)
+
     def test_trend_survives_same_day_and_older_reports(self):
         self.client.get(self.url)
         for _ in range(2):
@@ -145,12 +165,22 @@ class Routes(TestCase):
     def test_cold_failure_and_independent_news(self):
         self.price.side_effect = TimeoutError()
         with patch.object(
-            market_api, "fetch_news", return_value=[{"title": "Farm report"}]
+            market_api,
+            "fetch_news",
+            return_value=[
+                {
+                    "title": "Pineapple farm report",
+                    "topic": "Supply",
+                    "pubDate": datetime.now(UTC).isoformat(),
+                    "link": "https://example.org/news",
+                    "source": "Farm",
+                }
+            ],
         ) as news:
             for _ in range(2):
                 error = self.client.get(self.url)
                 self.assertEqual(error.status_code, 503)
-                self.assertGreater(int(error.headers["Retry-After"]), 21000)
+                self.assertIn(int(error.headers["Retry-After"]), range(890, 901))
                 self.assertEqual(
                     self.client.get("/api/pineapple-news").json(), news.return_value
                 )
