@@ -34,6 +34,9 @@ body[data-page="home"] .workspace,
   gap: 0.6rem;
   color: var(--accent);
 }
+.workspace label svg {
+  color: var(--danger);
+}
 #fieldSel {
   max-width: min(23rem, 45vw);
   font-size: 0.92rem;
@@ -157,6 +160,12 @@ small,
   flex-direction: column;
   gap: 0.4rem;
   justify-content: space-between;
+}
+.kpi.t-lime {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.kpi.t-sun {
+  background: color-mix(in srgb, var(--gold) 14%, var(--surface));
 }
 .kpi > span {
   font-size: 0.88rem;

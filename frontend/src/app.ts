@@ -48,7 +48,7 @@ import {
   type Forecast,
 } from "./models";
 import { $, $$, api, toast, message, escapeHtml, cssVar } from "./dom";
-import { rollAll, rollNumber } from "./countUp";
+import { resetRoll, rollAll, rollNumber } from "./countUp";
 import { renderMarket } from "./market";
 import { showMarketBrief } from "./marketBrief";
 import { PM, pmIndex, pmQueue, pmReset, renderHealthSide, renderNdviInfo, showPineapple } from "./health";
@@ -61,6 +61,7 @@ let booting = true;
 
 // ---- routing ----
 const pages = ["home", "dashboard", "twin", "phenology", "health", "market", "fields"];
+let lastPage = "";
 
 function route(fromNav = false) {
   const key = location.hash.slice(1);
@@ -82,6 +83,13 @@ function route(fromNav = false) {
     else a.removeAttribute("aria-current");
   });
   document.body.dataset.page = p;
+  // Entering a different page starts its readouts from zero so the rolling
+  // number animation replays instead of showing the last session's values.
+  if (p !== lastPage) {
+    lastPage = p;
+    resetRoll();
+    lastKey = "";
+  }
   if (p === "market") {
     $("marketModel").hidden = !S.cur;
     $("marketPrompt").hidden = !!S.cur || loadingField;

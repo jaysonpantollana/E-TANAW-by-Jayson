@@ -62,7 +62,7 @@
 .desk-chart {
   position: relative;
   --s1: var(--accent);
-  --s2: #137341;
+  --s2: #b07d00;
   --s3: #7546b1;
   --s4: #1e67ac;
 }
@@ -310,15 +310,13 @@
     min-height: 2.75rem;
   }
 }
-@media (prefers-color-scheme: dark) {
-  .desk-chart {
-    --s2: #5fd394;
-    --s3: #cda1f6;
-    --s4: #84bbf2;
-  }
-  .desk-up {
-    color: #5fd394;
-  }
+:root[data-theme="dark"] .desk-chart {
+  --s2: #f5c542;
+  --s3: #cda1f6;
+  --s4: #84bbf2;
+}
+:root[data-theme="dark"] .desk-up {
+  color: #5fd394;
 }
 @media (prefers-contrast: more) {
   .seg button[aria-pressed="true"] {

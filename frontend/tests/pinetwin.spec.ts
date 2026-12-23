@@ -123,6 +123,28 @@ test.describe("mobile navigation", () => {
   });
 });
 
+test("theme toggle switches appearance and remembers the choice", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const html = page.locator("html");
+  const toggle = page.locator("#theme");
+  const bg = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(toggle).toHaveAttribute("aria-label", "Switch to dark theme");
+  expect(await bg()).toBe("rgb(247, 247, 245)");
+  await toggle.click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(toggle).toHaveAttribute("aria-label", "Switch to light theme");
+  expect(await bg()).toBe("rgb(10, 10, 10)");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await toggle.click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+});
+
 test("dashboard keeps the original crop model, report, and active field", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 960 });
   await page.goto("/");
@@ -147,6 +169,21 @@ test("dashboard keeps the original crop model, report, and active field", async 
   await expect(page.locator("#dashTitle")).toContainText("Terence Pineapple Plantation");
   await page.reload();
   await expect(page.locator("#dashTitle")).toContainText("Terence Pineapple Plantation");
+});
+
+test("rolling numbers replay every time a page is entered again", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 960 });
+  await page.goto("/#dashboard");
+  const days = page.locator("#kDays");
+  await expect(days).toHaveText("245", { timeout: 10_000 });
+  await page.locator('#nav .links a[href="#health"]').click();
+  await expect(page.locator("#health")).toBeVisible();
+  await page.locator('#nav .links a[href="#dashboard"]').click();
+  await expect(page.locator("#dashboard")).toBeVisible();
+  // Re-entering the page restarts the roll from zero, so the final value
+  // cannot already be on screen.
+  expect(await days.textContent()).not.toBe("245");
+  await expect(days).toHaveText("245", { timeout: 10_000 });
 });
 
 test("market presets, costs, buyer and edited assumptions persist and reset", async ({ page }) => {
@@ -356,6 +393,20 @@ function isLeafGreen(color: string) {
   return g > 90 && g > r + 30 && g > b + 20;
 }
 
+function isGold(color: string) {
+  const match = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(color);
+  if (!match) return false;
+  const [r, g, b] = match.slice(1).map(Number);
+  return r > 180 && g > 120 && b < 110 && r > b + 100;
+}
+
+function isRed(color: string) {
+  const match = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(color);
+  if (!match) return false;
+  const [r, g, b] = match.slice(1).map(Number);
+  return r > 120 && r > g + 50 && r > b + 50;
+}
+
 test("hero illustration fills 50% of desktop content width and example readings stay clear in light and dark", async ({
   page,
 }) => {
@@ -390,11 +441,20 @@ test("hero illustration fills 50% of desktop content width and example readings 
         readings: [...document.querySelectorAll(".hero .reading")].map(rect),
         heroBg: getComputedStyle(document.querySelector(".hero")!).backgroundColor,
         btnBg: getComputedStyle(document.querySelector("header .btn")!).backgroundColor,
+        navUnderline: getComputedStyle(
+          document.querySelector("#nav .links a.on")!,
+          "::after",
+        ).backgroundColor,
+        pinColor: getComputedStyle(document.querySelector(".workspace label svg")!).color,
       };
     });
 
     heroBackgrounds[colorScheme] = metrics.heroBg;
-    expect(isLeafGreen(metrics.btnBg), `leaf-green accent at ${width} ${colorScheme}`).toBe(true);
+    expect(isGold(metrics.btnBg), `gold New field button at ${width} ${colorScheme}`).toBe(true);
+    expect(isLeafGreen(metrics.navUnderline), `green active-nav underline at ${width} ${colorScheme}`).toBe(
+      true,
+    );
+    expect(isRed(metrics.pinColor), `red map pin at ${width} ${colorScheme}`).toBe(true);
     expect(metrics.readings.length).toBe(3);
     if (width === 1440) {
       const ratio = metrics.farm.width / metrics.contentWidth;

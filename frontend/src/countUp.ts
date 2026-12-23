@@ -59,7 +59,7 @@ export function rollNumber(el: HTMLElement, text: string, key = el.dataset.roll 
     el.textContent = text;
     return;
   }
-  const duration = fresh ? 600 : 280;
+  const duration = fresh ? 2000 : 280;
   const start = performance.now();
   const draw = (values: number[]) => {
     let n = 0;
@@ -84,6 +84,11 @@ export function rollNumber(el: HTMLElement, text: string, key = el.dataset.roll 
   };
   draw(from);
   frames.set(el, requestAnimationFrame(tick));
+}
+
+/** Forget the last shown values so the next roll animates from zero again. */
+export function resetRoll() {
+  shown.clear();
 }
 
 /** Roll every element marked with `data-roll` under `root`. */

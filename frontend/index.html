@@ -7,8 +7,20 @@
       name="description"
       content="Map a pineapple field, explore its 3D twin, check plant health, forecast harvests and estimate costs and returns with PineTwin."
     />
-    <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f7f7f5" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("pt_theme");
+          var dark =
+            saved === "dark" ||
+            (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", dark ? "#0a0a0a" : "#f7f7f5");
+        } catch (e) {}
+      })();
+    </script>
     <title>PineTwin · 3D digital twin for pineapple farms</title>
   </head>
   <body data-page="home">
@@ -24,7 +36,10 @@
           ><a href="#fields">Fields</a>
         </div>
         <div class="right">
-          <a class="btn deep" href="#fields" id="new"><i data-lucide="plus"></i>New field</a>
+          <a class="btn sun" href="#fields" id="new"><i data-lucide="plus"></i>New field</a>
+          <button id="theme" aria-label="Switch to dark theme" title="Switch theme">
+            <i data-lucide="sun"></i><i data-lucide="moon"></i>
+          </button>
           <a class="bell" href="#dashboard" title="Active alerts" aria-label="Active alerts"
             ><i data-lucide="bell"></i><b id="alertCount">0</b></a
           >
@@ -63,13 +78,13 @@
                 fetchpriority="high"
               />
               <a href="#twin" class="reading water"
-                ><i data-lucide="droplets"></i><span>Soil moisture<strong>38%</strong></span></a
+                ><i data-lucide="droplets"></i><span>Soil moisture<strong data-roll="hero-soil">38%</strong></span></a
               >
               <a href="#health" class="reading grade"
-                ><i data-lucide="leaf"></i><span>Grade A forecast<strong>68%</strong></span></a
+                ><i data-lucide="leaf"></i><span>Grade A forecast<strong data-roll="hero-grade">68%</strong></span></a
               >
               <a href="#phenology" class="reading harvest"
-                ><i data-lucide="calendar-days"></i><span>Harvest in<strong>94 days</strong></span></a
+                ><i data-lucide="calendar-days"></i><span>Harvest in<strong data-roll="hero-harvest">94 days</strong></span></a
               >
             </figure>
           </div>
@@ -114,7 +129,8 @@
             >
           </div>
         </div>
-        <div id="how" class="wrap" tabindex="-1">
+        <section class="how-band">
+          <div id="how" class="wrap" tabindex="-1">
           <div>
             <h2>How it works</h2>
             <a href="#fields" class="text-link">Start with a field <i data-lucide="arrow-right"></i></a>
@@ -143,6 +159,7 @@
             </li>
           </ol>
         </div>
+        </section>
         <footer>
           <div class="wrap">
             <p>
