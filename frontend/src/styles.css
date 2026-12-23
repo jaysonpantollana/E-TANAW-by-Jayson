@@ -854,10 +854,6 @@ footer p + p {
     bottom: 0;
     right: 4%;
   }
-  #how {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
 }
 @media (max-width: 38rem) {
   :root {
