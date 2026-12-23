@@ -1,0 +1,265 @@
+/* PineTwin · skeleton loading states
+   Placeholder blocks that mirror the loaded layout so a fetching page keeps
+   its shape and nothing jumps when the content arrives (CLS).
+
+   Tones are neutral and low-contrast on purpose, and both themes come from
+   the same two variables: light is a whisper above the surface, dark is a
+   lifted grey rather than a hole. Shapes shimmer with a soft highlight sweep
+   that stops under prefers-reduced-motion. */
+
+:root {
+  --skel-base: #ececea;
+  --skel-hi: #f8f8f4;
+  --skel-radius: 0.55rem;
+  --skel-speed: 1.8s;
+}
+:root[data-theme="dark"] {
+  --skel-base: #262624;
+  --skel-hi: #343431;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --skel-base: #dcdcd6;
+    --skel-hi: #f1f1ea;
+  }
+  :root[data-theme="dark"] {
+    --skel-base: #33332f;
+    --skel-hi: #46463f;
+  }
+}
+
+/* Loading container: carries aria-busy, holds the visually hidden label. */
+.sk-root {
+  position: relative;
+  min-width: 0;
+}
+
+/* One placeholder shape. Width, size and ratio come from local variables. */
+.sk {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--skel-w, 100%);
+  height: 0.72rem;
+  overflow: hidden;
+  border-radius: var(--skel-radius);
+  background: var(--skel-base);
+}
+
+/* The shimmer is a translating highlight instead of an animated background,
+   so it stays on the compositor and never repaints the whole block. */
+.sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  translate: -100% 0;
+  background: linear-gradient(
+    100deg,
+    transparent 15%,
+    var(--skel-hi) 50%,
+    transparent 85%
+  );
+  animation: sk-shimmer var(--skel-speed) ease-in-out infinite;
+}
+
+@keyframes sk-shimmer {
+  0% {
+    translate: -100% 0;
+  }
+  60%,
+  100% {
+    translate: 100% 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Shape vocabulary                                                   */
+/* ------------------------------------------------------------------ */
+
+.sk-line {
+  height: 0.72rem;
+  border-radius: 999px;
+}
+.sk-title {
+  height: 1.1rem;
+  border-radius: 0.35rem;
+}
+.sk-num {
+  height: 1.9rem;
+  border-radius: 0.45rem;
+}
+.sk-circle {
+  width: var(--skel-size, 2.5rem);
+  height: var(--skel-size, 2.5rem);
+  border-radius: 50%;
+}
+.sk-pill {
+  width: var(--skel-w, 7rem);
+  height: 2.5rem;
+  border-radius: 999px;
+}
+.sk-media {
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--skel-ratio, 16 / 9);
+  border-radius: calc(var(--skel-radius) * 1.8);
+}
+
+/* ------------------------------------------------------------------ */
+/* Composition helpers                                                */
+/* ------------------------------------------------------------------ */
+
+.sk-stack {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.sk-lines {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.sk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--line, #e4e4df);
+  border-radius: var(--card-radius, 1.1rem);
+  background: color-mix(in srgb, var(--surface, #fff) 72%, transparent);
+}
+
+/* ------------------------------------------------------------------ */
+/* Dashboard preset: mirrors the #dashboard bento bands               */
+/* ------------------------------------------------------------------ */
+
+.sk-page {
+  display: grid;
+  gap: var(--gap, 1rem);
+}
+.sk-topband {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--gap, 1rem);
+}
+.sk-kpis {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--gap, 1rem);
+}
+.sk-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--gap, 1rem);
+}
+.sk-kpi {
+  justify-content: space-between;
+  min-height: 6.4rem;
+}
+.sk-mapcard {
+  min-height: 18rem;
+}
+.sk-map {
+  flex: 1;
+  min-height: 12rem;
+  aspect-ratio: auto;
+}
+.sk-chart {
+  min-height: 7rem;
+}
+.sk-table {
+  display: grid;
+  gap: 0.9rem;
+}
+.sk-table-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 0.8fr;
+  gap: 0.75rem;
+}
+.sk-table-row .sk {
+  width: 100%;
+}
+.sk-feed {
+  display: grid;
+  gap: 1rem;
+}
+.sk-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.sk-day {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+.sk-day .sk-line {
+  width: 100%;
+}
+
+/* Profile preset */
+.sk-profile {
+  gap: 1.2rem;
+}
+.sk-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.sk-stat {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Responsive + motion                                                */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 56.99rem) {
+  .sk-topband,
+  .sk-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sk-days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* Visually hidden, still read by screen readers. */
+.sk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
+}

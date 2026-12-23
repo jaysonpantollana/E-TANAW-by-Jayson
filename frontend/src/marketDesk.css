@@ -72,9 +72,9 @@
   --chart-surface: color-mix(in srgb, var(--surface) 45%, transparent);
   --chart-grid: color-mix(in srgb, var(--ink) 9%, transparent);
   --chart-axis: var(--muted);
-  --chart-up: #157a45;
-  --chart-down: #b3372c;
-  --chart-on-tag: #ffffff;
+  --chart-up: #16a34a;
+  --chart-down: #ef4444;
+  --chart-on-tag: #07130c;
   --chart-cross: color-mix(in srgb, var(--ink) 55%, transparent);
   padding: 1rem;
   border-radius: 1rem;
@@ -125,6 +125,10 @@
   fill: none;
   stroke-width: 1.8;
   stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.desk-tick {
+  stroke-width: 2;
   stroke-linecap: round;
 }
 .desk-chart.is-candles .desk-line,
@@ -536,13 +540,16 @@
   --chart-surface: color-mix(in srgb, var(--surface) 55%, transparent);
   --chart-grid: color-mix(in srgb, var(--ink) 13%, transparent);
   --chart-axis: var(--muted);
-  --chart-up: #5fd394;
-  --chart-down: #ff8a80;
+  --chart-up: #2ee66b;
+  --chart-down: #ff5252;
   --chart-on-tag: #07130c;
   --chart-cross: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 :root[data-theme="dark"] .desk-up {
-  color: #5fd394;
+  color: var(--chart-up);
+}
+:root[data-theme="dark"] .desk-ohlc strong.up {
+  color: var(--chart-up);
 }
 @media (prefers-reduced-motion: reduce) {
   .desk-candles {

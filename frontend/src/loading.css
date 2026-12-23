@@ -1,0 +1,149 @@
+/* Loading state: a quiet, centered status for pending data. */
+.ldr {
+  --ldr-size: 1.75rem;
+  --ldr-stroke: 2.5px;
+  display: grid;
+  place-items: center;
+  gap: 0.8rem;
+  padding: 1.75rem 1rem;
+  min-height: var(--ldr-min-height, 9rem);
+  text-align: center;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+.ldr.is-on {
+  opacity: 1;
+}
+
+/* A tapered arc in the leaf green, with a faint track so it reads as a ring. */
+.ldr-spinner {
+  position: relative;
+  width: var(--ldr-size);
+  height: var(--ldr-size);
+  border-radius: 50%;
+  background:
+    conic-gradient(
+      from 0turn,
+      transparent 0 0.5turn,
+      color-mix(in srgb, var(--accent) 32%, transparent) 0.72turn,
+      var(--accent) 0.94turn
+    ),
+    color-mix(in srgb, var(--accent) 13%, transparent);
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--ldr-stroke)),
+    #000 calc(100% - var(--ldr-stroke) + 0.5px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--ldr-stroke)),
+    #000 calc(100% - var(--ldr-stroke) + 0.5px)
+  );
+  animation: ldr-spin 1.05s linear infinite;
+}
+@keyframes ldr-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.ldr-msg {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 0.925rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.ldr[data-size="sm"] {
+  --ldr-size: 1.15rem;
+  --ldr-stroke: 2px;
+}
+.ldr[data-size="sm"] .ldr-msg {
+  font-size: 0.85rem;
+}
+.ldr[data-size="lg"] {
+  --ldr-size: 2.5rem;
+  --ldr-stroke: 3px;
+}
+.ldr[data-size="lg"] .ldr-msg {
+  font-size: 1rem;
+}
+
+/* Inline: sits in a sentence, toolbar, or table cell. */
+.ldr[data-variant="inline"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0;
+  min-height: 0;
+  text-align: left;
+  vertical-align: middle;
+}
+.ldr[data-variant="inline"] .ldr-msg {
+  max-width: none;
+  font-size: 0.875rem;
+}
+
+/* Overlay: covers its (positioned) host without collapsing it. */
+.ldr[data-variant="overlay"] {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 1rem;
+  min-height: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  backdrop-filter: blur(8px) saturate(1.1);
+  cursor: progress;
+}
+.ldr-host {
+  position: relative;
+}
+
+/* Button: inherits the control's text color so it works on any fill. */
+.ldr[data-variant="button"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  min-height: 0;
+  text-align: left;
+}
+.ldr[data-variant="button"] .ldr-spinner {
+  background:
+    conic-gradient(
+      from 0turn,
+      transparent 0 0.5turn,
+      color-mix(in srgb, currentColor 40%, transparent) 0.72turn,
+      currentColor 0.94turn
+    ),
+    color-mix(in srgb, currentColor 20%, transparent);
+}
+.ldr[data-variant="button"] .ldr-msg {
+  max-width: none;
+  font-size: 0.875rem;
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ldr {
+    transition: none;
+  }
+  .ldr-spinner {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ldr-spinner {
+    background: none;
+    border: var(--ldr-stroke) solid CanvasText;
+    border-right-color: transparent;
+    -webkit-mask: none;
+    mask: none;
+  }
+}

@@ -64,9 +64,11 @@ export function renderChart(
   const cs = getComputedStyle(target);
   const W = Math.max(200, target.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) || 760);
   const H = Math.round(Math.min(340, Math.max(232, W * 0.34)));
-  // Scale to the series actually drawn, so switching the legend filter fills
-  // the plot instead of leaving room for hidden series.
-  const prices = active.points.map((p) => p.price);
+  // PSA (monthly) draws one series at a time, so scale to the selection and fill
+  // the plot. Daily views compare every series, so they share one scale.
+  const prices = monthly
+    ? active.points.map((p) => p.price)
+    : series.flatMap((s) => s.points.map((p) => p.price));
   const min = prices.reduce((a, b) => Math.min(a, b));
   const max = prices.reduce((a, b) => Math.max(a, b));
   // Round ticks to familiar steps without rounding the underlying observations.
@@ -128,18 +130,33 @@ export function renderChart(
           .map((p) => `L${x(p.date)},${y(p.price)}`)
           .join(" ")} L${x(active.points[active.points.length - 1].date)},${H - B} Z"/>`
       : "";
-  // Only the selected series is plotted. Comparison series stay in the legend
-  // (and in the data) but never add stray dots to the graph.
-  const lines = sequences(active.points, monthly)
-    .map((points) => {
-      const i = active.styleIndex;
+  // PSA plots only the selected series, with no dots. Daily views keep every
+  // comparison line (and its dots) so the regions can be read together.
+  const plotted = monthly ? [active] : series;
+  const lines = plotted
+    .flatMap((s) => sequences(s.points, monthly).map((points) => ({ points, styleIndex: s.styleIndex })))
+    .map((s) => {
+      const i = s.styleIndex;
       const color = `var(--s${(i % 4) + 1})`;
-      if (points.length === 1) {
-        const p = points[0];
+      if (s.points.length === 1) {
+        const p = s.points[0];
         const px = x(p.date);
         return `<line class="desk-tick" x1="${px - 4}" x2="${px + 4}" y1="${y(p.price)}" y2="${y(p.price)}" style="stroke:${color}"/>`;
       }
-      return `<polyline class="desk-line" points="${points.map((p) => `${x(p.date)},${y(p.price)}`).join(" ")}" style="${lineStyle(i)}"/>`;
+      const dots = monthly
+        ? ""
+        : s.points.length <= 12
+          ? s.points
+              .map(
+                (p) =>
+                  `<circle class="desk-dot" cx="${x(p.date)}" cy="${y(p.price)}" r="3.2" style="fill:${color}"/>`,
+              )
+              .join("")
+          : `<circle class="desk-dot" cx="${x(s.points.at(-1)!.date)}" cy="${y(s.points.at(-1)!.price)}" r="4" style="fill:${color}"/>`;
+      return (
+        `<polyline class="desk-line" points="${s.points.map((p) => `${x(p.date)},${y(p.price)}`).join(" ")}" style="${lineStyle(i)}"/>` +
+        dots
+      );
     })
     .join("");
   const legend = series
@@ -226,9 +243,9 @@ export function renderChart(
     const line = cursor.querySelector("line")!;
     line.setAttribute("x1", String(px));
     line.setAttribute("x2", String(px));
-    const rows = [{ s: active, i: active.styleIndex, idx: activeSeries, point: active.points.find((p) => p.date === date) }].filter(
-      (row) => row.point,
-    );
+    const rows = (monthly ? [{ s: active, idx: activeSeries }] : series.map((s, idx) => ({ s, idx })))
+      .map(({ s, idx }) => ({ s, i: s.styleIndex, idx, point: s.points.find((p) => p.date === date) }))
+      .filter((row) => row.point);
     cursor.querySelector(".desk-dots")!.innerHTML = rows
       .map(
         ({ s, i, point }) =>

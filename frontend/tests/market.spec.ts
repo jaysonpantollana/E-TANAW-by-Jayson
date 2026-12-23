@@ -283,7 +283,7 @@ test("single report grows into a line and failed news refresh preserves the last
     return route.fulfill({ status: 503, headers: { "Retry-After": "90" } });
   });
   await page.goto("/#market");
-  await expect(page.locator("#deskChart svg[tabindex='0'] circle").first()).toBeVisible();
+  await expect(page.locator("#deskChart svg[tabindex='0'] .desk-tick")).toHaveCount(1);
   await expect(page.locator("#deskChart .desk-line")).toHaveCount(0);
   await expect(page.locator("#marketNews a")).toHaveCount(6);
   await page.clock.fastForward(20000);
