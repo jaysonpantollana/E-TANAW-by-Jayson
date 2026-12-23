@@ -94,8 +94,13 @@ test.describe("mobile navigation", () => {
   test("touch shortcuts, dark appearance, alerts and map search", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("#dashTitle")).toContainText("Eborda");
-    await page.locator('[data-jump="how"]').tap();
+    const hero = page.locator(".hero");
+    await expect(hero.getByRole("link", { name: /Build my field twin/i })).toHaveCount(0);
+    await expect(hero.getByRole("link", { name: /How it works/i })).toHaveCount(0);
+    await expect(hero.locator('[data-jump="how"]')).toHaveCount(0);
+    await page.locator("#how").scrollIntoViewIfNeeded();
     await expect(page.locator("#how")).toBeInViewport();
+    await expect(page.locator("#how h2")).toHaveText("How it works");
     await page.locator("#menu").tap();
     await page.locator('#links [href="#market"]').tap();
     await expect(page.locator("#market")).toBeVisible();
@@ -331,4 +336,90 @@ test("all seven routes adapt to narrow, landscape, tablet and desktop widths", a
     }
     await expect(page.locator("#" + route)).not.toContainText(/NaN|undefined|Infinity/);
   }
+});
+
+type Rect = { x: number; y: number; width: number; height: number };
+
+function intersects(a: Rect, b: Rect) {
+  return (
+    a.x < b.x + b.width - 1 &&
+    a.x + a.width > b.x + 1 &&
+    a.y < b.y + b.height - 1 &&
+    a.y + a.height > b.y + 1
+  );
+}
+
+function isGoldenYellow(color: string) {
+  const match = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(color);
+  if (!match) return false;
+  const [r, g, b] = match.slice(1).map(Number);
+  return r > 180 && g > 130 && b < 150 && r > g && g > b;
+}
+
+test("hero illustration fills 50% of desktop content width and example readings stay clear in light and dark", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const heroBackgrounds: Record<string, string> = {};
+  for (const [width, height, colorScheme] of [
+    [1440, 900, "light"],
+    [1440, 900, "dark"],
+    [390, 844, "light"],
+    [320, 568, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/");
+    await expect(page.locator(".hero .farm")).toBeVisible();
+    const metrics = await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+      const rect = (el: Element) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const layout = document.querySelector(".hero-layout")!;
+      const style = getComputedStyle(layout);
+      return {
+        contentWidth:
+          layout.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+        farm: rect(document.querySelector(".hero .farm")!),
+        intro: rect(document.querySelector(".hero .intro")!),
+        readings: [...document.querySelectorAll(".hero .reading")].map(rect),
+        heroBg: getComputedStyle(document.querySelector(".hero")!).backgroundColor,
+        btnBg: getComputedStyle(document.querySelector("header .btn")!).backgroundColor,
+      };
+    });
+
+    heroBackgrounds[colorScheme] = metrics.heroBg;
+    expect(isGoldenYellow(metrics.btnBg), `golden accent at ${width} ${colorScheme}`).toBe(true);
+    expect(metrics.readings.length).toBe(3);
+    if (width === 1440) {
+      const ratio = metrics.farm.width / metrics.contentWidth;
+      expect(ratio, `.farm / .hero-layout content width at ${width} ${colorScheme}`).toBeGreaterThan(
+        0.47,
+      );
+      expect(ratio, `.farm / .hero-layout content width at ${width} ${colorScheme}`).toBeLessThan(
+        0.53,
+      );
+    }
+    for (const reading of metrics.readings) {
+      expect(reading.x, `reading left edge at ${width} ${colorScheme}`).toBeGreaterThanOrEqual(-1);
+      expect(
+        reading.x + reading.width,
+        `reading right edge at ${width} ${colorScheme}`,
+      ).toBeLessThanOrEqual(width + 1);
+      expect(
+        intersects(reading, metrics.intro),
+        `reading overlaps hero copy at ${width} ${colorScheme}`,
+      ).toBe(false);
+    }
+    expect(
+      intersects(metrics.farm, metrics.intro),
+      `illustration overlaps hero copy at ${width} ${colorScheme}`,
+    ).toBe(false);
+  }
+  expect(heroBackgrounds.light).not.toBe(heroBackgrounds.dark);
 });
