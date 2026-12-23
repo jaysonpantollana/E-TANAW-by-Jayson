@@ -1,0 +1,52 @@
+<section class="page" id="health" hidden>
+        <div class="grid3">
+          <aside class="card side" id="mapLayers" tabindex="-1">
+            <div class="rail-block rail-layers">
+              <h3>Map layer</h3>
+              <div class="layer-picks">
+                <label><input type="radio" name="lay" value="class" checked /> Class A–D</label>
+                <label><input type="radio" name="lay" value="health" /> Health</label>
+                <label><input type="radio" name="lay" value="weight" /> Est. weight</label>
+                <label><input type="radio" name="lay" value="ndvi" /> Satellite NDVI</label>
+              </div>
+            </div>
+            <div class="rail-block rail-legend">
+              <h3>Show classes</h3>
+              <div id="legend"></div>
+            </div>
+            <div class="rail-block rail-sat">
+              <h3>Satellite <small>Sentinel-2</small></h3>
+              <div id="ndviInfo" class="list"></div>
+            </div>
+            <div class="btnrow">
+              <button class="btn deep" id="view3d"><i data-lucide="box"></i>View in 3D</button>
+              <button class="btn line" id="expCsv">Plants CSV</button>
+              <button class="btn line" id="expGeo">GeoJSON</button>
+            </div>
+          </aside>
+          <div class="card mapcard">
+            <canvas id="cvHealth" tabindex="0" aria-label="Pineapple health map"></canvas>
+            <div class="zoom">
+              <button id="zIn" aria-label="Zoom in"><i data-lucide="plus"></i></button>
+              <button id="zOut" aria-label="Zoom out"><i data-lucide="minus"></i></button>
+              <button id="zFit" aria-label="Fit field"><i data-lucide="maximize"></i></button>
+            </div>
+            <div id="pmHint">Scroll to zoom · drag to pan · click a pineapple</div>
+          </div>
+          <aside class="card side">
+            <button class="mobile-jump" data-jump="mapLayers">
+              Map layers &amp; exports <i data-lucide="arrow-down"></i>
+            </button>
+            <div class="rail-block rail-selected">
+              <h3>Selected pineapple</h3>
+              <div id="pmInfo" aria-live="polite" class="list">
+                <div class="mute">Click a dot on the map.</div>
+              </div>
+            </div>
+            <div class="rail-block rail-quality">
+              <h3>Quality <small>whole field, estimated</small></h3>
+              <div id="quality"></div>
+            </div>
+          </aside>
+        </div>
+      </section>

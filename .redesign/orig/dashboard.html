@@ -1,0 +1,58 @@
+<section class="page" id="dashboard" hidden>
+        <div id="dashEmpty" class="card empty">
+          <h2>No field yet</h2>
+          <p class="mute">Create your first field and your dashboard will fill with live information.</p>
+          <a class="btn deep" href="#fields">Add a field</a>
+        </div>
+        <div id="dashFull" hidden>
+          <div class="head">
+            <div>
+              <h2 id="dashTitle"></h2>
+              <p id="dashSub" class="mute"></p>
+            </div>
+            <div class="actions">
+              <button class="btn line" id="csv"><i data-lucide="download"></i>Export CSV</button
+              ><button class="btn line" id="print"><i data-lucide="printer"></i>Print report</button>
+            </div>
+          </div>
+          <div class="kpis">
+            <div class="card kpi t-lime">
+              <span>Crop health <em id="kHealthSrc"></em></span>
+              <div id="kHealth"></div>
+            </div>
+            <div class="card kpi t-sun">
+              <span>Days to harvest</span><b id="kDays" class="num"></b><small id="kDaysSub"></small>
+            </div>
+            <div class="card kpi t-sky">
+              <span>Estimated harvest</span><b id="kTons" class="num"></b><small id="kTonsSub"></small>
+            </div>
+            <div class="card kpi t-coral">
+              <span>Projected ROI</span><b id="kRoi" class="num"></b><small id="kRoiSub"></small>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="card">
+              <h3>Field map <small>per-pineapple class A–D</small></h3>
+              <canvas id="cvDash" aria-label="Map of individual pineapples by quality class"></canvas>
+            </div>
+            <div class="card">
+              <h3>Alerts &amp; recommendations</h3>
+              <div id="alertList" tabindex="-1" class="list"></div>
+            </div>
+          </div>
+          <div class="grid2e">
+            <div class="card">
+              <h3>Harvest plan <small>by zone</small></h3>
+              <div id="plan"></div>
+            </div>
+            <div class="card">
+              <h3>Where each number comes from</h3>
+              <div id="conf" class="list"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>7-day weather <small>live · Open-Meteo</small></h3>
+            <div id="weather" class="wx"></div>
+          </div>
+        </div>
+      </section>

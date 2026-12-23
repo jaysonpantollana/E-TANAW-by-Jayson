@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter/standard.css";
 import "./styles.css";
 import "./workspace.css";
+import "./bento.css";
 import {
   createIcons,
   ArrowDown,

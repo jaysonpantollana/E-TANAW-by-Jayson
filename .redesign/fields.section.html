@@ -1,0 +1,41 @@
+<section class="page" id="fields" hidden>
+        <div class="grid-f">
+          <div class="mapwrap">
+            <div class="searchbox">
+              <input
+                id="q"
+                type="search"
+                aria-label="Place or coordinates"
+                  placeholder="Place…"
+              /><button class="btn deep" id="search">Search</button>
+            </div>
+            <div id="map"></div>
+          </div>
+          <aside class="card side" id="newField">
+            <div class="nf-compose">
+              <h3>New field</h3>
+              <label>Name<input id="fname" type="text" placeholder="e.g. Block A – Del Monte" /></label>
+              <label
+                >Area radius (m)<select id="radius">
+                  <option>200</option>
+                  <option selected>400</option>
+                  <option>800</option>
+                  <option>1500</option>
+                </select></label
+              >
+              <p id="hint" class="mute small">Click the map to pin a field.</p>
+              <button class="btn deep big" id="go" disabled><i data-lucide="box"></i>Generate 3D twin</button>
+              <div id="prog" role="status" hidden>
+                <div class="bar"><i id="progBar"></i></div>
+                <p id="progMsg"></p>
+                <small id="progTime" class="mute"></small
+                ><button class="btn line" id="cancel">Stop waiting</button>
+              </div>
+            </div>
+            <div class="nf-saved">
+              <h3>Saved fields</h3>
+              <div id="fieldList" class="list"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
