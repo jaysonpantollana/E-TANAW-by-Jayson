@@ -1,0 +1,334 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+
+const eborda = "23f78a3f";
+const terence = "2ffcc144";
+
+// Keep the real terrain, plant coordinates and field metadata. Stub providers
+// and intercept writes so the suite cannot change a user's saved fields.
+test.beforeEach(async ({ page }) => {
+  const fields = await Promise.all(
+    [eborda, terence].map(async (id) => {
+      const response = await page.request.get(`/storage/fields/${id}/meta.json`);
+      expect(response.ok()).toBe(true);
+      return response.json();
+    }),
+  );
+  await page.route("**/api/**", (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() !== "GET") return route.abort();
+    if (url.pathname === "/api/fields") return route.fulfill({ json: fields });
+    if (url.pathname === "/api/weather") {
+      const start = Date.parse(url.searchParams.get("plant")!);
+      const days = Array.from({ length: 721 }, (_, i) => ({
+        date: new Date(start + 86400000 * i).toISOString().slice(0, 10),
+        t: 26,
+        rain: 5,
+        src: i <= 200 ? "obs" : "forecast",
+      }));
+      return route.fulfill({ json: { days } });
+    }
+    if (url.pathname.startsWith("/api/ndvi/")) {
+      return route.fulfill({ json: { grid: null, error: "No clear scene" } });
+    }
+    if (url.pathname === "/api/market/places") {
+      return route.fulfill({ json: { places: [{ name: "Local market", km: 10, kind: "Public market" }] } });
+    }
+    return route.abort();
+  });
+  await page.route("https://api.open-meteo.com/**", (route) =>
+    route.fulfill({
+      json: {
+        current: {
+          time: "2026-11-10T09:00",
+          temperature_2m: 27,
+          apparent_temperature: 29,
+          relative_humidity_2m: 60,
+          precipitation: 2,
+          wind_speed_10m: 5,
+          cloud_cover: 80,
+        },
+        hourly: { time: ["2026-11-10T09:00"], soil_moisture_1_to_3cm: [0.32], soil_temperature_0cm: [23] },
+        daily: {
+          time: Array.from({ length: 7 }, (_, i) => "2026-11-" + (10 + i)),
+          precipitation_sum: Array(7).fill(4),
+          temperature_2m_max: Array(7).fill(28),
+          uv_index_max: Array(7).fill(3),
+        },
+      },
+    }),
+  );
+  await page.route("https://tile.openstreetmap.org/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
+    }),
+  );
+  await page.route("https://nominatim.openstreetmap.org/**", (route) =>
+    route.fulfill({
+      json: [{ lat: "8.37", lon: "124.86" }],
+    }),
+  );
+});
+
+test.afterEach(async ({ page }) => {
+  expect((await page.pageErrors()).map((error) => error.message)).toEqual([]);
+});
+
+async function download(page: Page, selector: string, filename: string) {
+  const result = page.waitForEvent("download");
+  await page.locator(selector).click();
+  const file = await result;
+  expect(file.suggestedFilename()).toBe(filename);
+  return readFile(await file.path());
+}
+
+test.describe("mobile navigation", () => {
+  test.use({
+    viewport: { width: 375, height: 812 },
+    hasTouch: true,
+    colorScheme: "dark",
+    reducedMotion: "reduce",
+  });
+  test("touch shortcuts, dark appearance, alerts and map search", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#dashTitle")).toContainText("Eborda");
+    await page.locator('[data-jump="how"]').tap();
+    await expect(page.locator("#how")).toBeInViewport();
+    await page.locator("#menu").tap();
+    await page.locator('#links [href="#market"]').tap();
+    await expect(page.locator("#market")).toBeVisible();
+    await expect(page.locator("#menu")).toHaveAttribute("aria-expanded", "false");
+    await page.locator("[data-jump=mkOut]").tap();
+    await expect(page.locator("#mkOut .mkk")).toBeInViewport();
+    await page.locator(".bell").tap();
+    await expect(page.locator("#alertList")).toBeInViewport();
+    await page.locator("#new").tap();
+    await expect(page.locator("#map")).toBeVisible();
+    const size = await page.locator("#search").boundingBox();
+    expect(size!.height).toBeLessThanOrEqual(48);
+    await page.locator("#q").fill("8.347, 124.851");
+    await page.locator("#search").tap();
+    await expect(page.locator("#hint")).toContainText("8.34700, 124.85100");
+    await expect(page.locator("#go")).toBeEnabled();
+    await page.locator("#menu").tap();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#menu")).toBeFocused();
+  });
+});
+
+test("dashboard keeps the original crop model, report, and active field", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 960 });
+  await page.goto("/");
+  await page.locator('#nav .links a[href="#dashboard"]').click();
+  await expect(page.locator("#dashTitle")).toContainText("Eborda Pineapple Plantation");
+  await expect(page.locator("#weather")).toContainText("28°");
+  await expect(page.locator("#kDays")).toHaveText("245");
+  await expect(page.locator("#plan")).toContainText("South-east");
+  // Reference outputs from the original PineTwin model on the Eborda fixture.
+  const report = (await download(page, "#csv", "pinetwin_report.csv")).toString();
+  for (const row of [
+    "health_source,simulated",
+    "avg_health_pct,77.5",
+    "class_A_pct,50.8",
+    "bearing_plants,3352205",
+    "est_tons,2902.4",
+    "profit_php,49824661",
+    "roi_pct,432.3",
+  ])
+    expect(report).toContain(row);
+  await page.locator("#fieldSel").selectOption(terence);
+  await expect(page.locator("#dashTitle")).toContainText("Terence Pineapple Plantation");
+  await page.reload();
+  await expect(page.locator("#dashTitle")).toContainText("Terence Pineapple Plantation");
+});
+
+test("market presets, costs, buyer and edited assumptions persist and reset", async ({ page }) => {
+  await page.goto("/#market");
+  const price = page.locator('[data-k="price.0"]');
+  await expect(price).toHaveValue("23");
+  await expect(page.locator("#mkOut")).toContainText("49,824,661");
+  await page.locator('[data-pre="0"]').click();
+  await expect(price).toHaveValue("18.8");
+  await expect(page.locator("#mkOut")).not.toContainText("49,824,661");
+  await page.locator('[data-pre="2"]').click();
+  await expect(price).toHaveValue("40");
+  await page.locator('[data-k="area"]').fill("10");
+  await page.locator('[name="outlet"][value="0"]').click();
+  await page.reload();
+  await expect(page.locator('[name="outlet"][value="0"]')).toBeChecked();
+  await expect(page.locator('[data-k="area"]')).toHaveValue("10");
+  await expect(price).toHaveValue("40");
+  await page.locator("#mkReset").click();
+  await expect(price).toHaveValue("23");
+  await expect(page.locator("#mkOut")).toContainText("49,824,661");
+});
+
+test("satellite health map supports inspection, filters, zoom and both spatial exports", async ({ page }) => {
+  await page.route("**/api/ndvi/*", (route) =>
+    route.fulfill({
+      json: {
+        n: 2,
+        date: "2026-11-10",
+        grid: [
+          [0.8, 0.7],
+          [0.6, 0.5],
+        ],
+        scenes: [{ mean: 0.65 }],
+      },
+    }),
+  );
+  await page.goto("/#health");
+  await expect(page.locator("#ndviInfo")).toContainText("2026-11-10");
+  await expect(page.locator("#legend input")).toHaveCount(4);
+  for (const layer of ["weight", "health", "ndvi", "class"]) {
+    await page.locator(`input[name="lay"][value="${layer}"]`).check();
+  }
+  const classA = page.locator("#legend input").first();
+  await classA.uncheck();
+  await classA.check();
+  for (const id of ["zIn", "zOut", "zFit"]) await page.locator("#" + id).click();
+  await page.locator("#cvHealth").click();
+  await expect(page.locator("#pmInfo")).toContainText(/Pineapple #\d+/);
+  const csv = (await download(page, "#expCsv", "pineapples.csv")).toString().trim().split(/\r?\n/);
+  expect(csv[0]).toBe("id,lat,lon,class,weight_kg,volume_l,health");
+  expect(csv.length).toBe(49817);
+  const geo = JSON.parse((await download(page, "#expGeo", "pineapples.geojson")).toString());
+  expect(geo.type).toBe("FeatureCollection");
+  expect(geo.features.length).toBe(49816);
+  const [, lat, lon] = csv[1].split(",");
+  expect(geo.features[0].geometry.coordinates).toEqual([Number(lon), Number(lat)]);
+});
+
+test("field pin, search, radius, job cancellation and deletion use the existing API", async ({ page }) => {
+  let payload: unknown;
+  let deleted = false;
+  await page.route("**/api/twin", (route) => {
+    payload = route.request().postDataJSON();
+    return route.fulfill({ json: { job: "12345678" } });
+  });
+  await page.route("**/api/twin/12345678", (route) =>
+    route.fulfill({
+      json: { status: "running", progress: 0.4, message: "Building terrain" },
+    }),
+  );
+  await page.route(`**/api/fields/${terence}`, (route) => {
+    deleted = route.request().method() === "DELETE";
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/#fields");
+  await expect(page.locator("#go")).toBeDisabled();
+  await page.locator("#map").click();
+  await expect(page.locator("#go")).toBeEnabled();
+  await page.locator("#q").fill("Bukidnon");
+  await page.locator("#q").press("Enter");
+  await expect(page.locator("#hint")).toContainText("8.37000");
+  await page.locator("#radius").selectOption("800");
+  await page.locator("#fname").fill("Block A");
+  await page.locator("#go").click();
+  await expect(page.locator("#progMsg")).toContainText("Building terrain");
+  expect(payload).toEqual({ name: "Block A", lat: 8.37, lon: expect.closeTo(124.86, 7), radius: 800 });
+  await page.locator("#cancel").click();
+  await expect(page.locator("#prog")).toBeHidden();
+  await expect(page.locator("#go")).toBeEnabled();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(`[data-del="${terence}"]`).click();
+  await expect.poll(() => deleted).toBe(true);
+});
+
+test("empty dashboard offers field creation", async ({ page }) => {
+  await page.route("**/api/fields", (route) => route.fulfill({ json: [] }));
+  await page.goto("/#dashboard");
+  await expect(page.locator("#dashEmpty")).toBeVisible();
+  await page.locator('#dashEmpty a[href="#fields"]').click();
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(page.locator("#go")).toBeDisabled();
+});
+
+test("provider failure labels modelled data and keeps forecasts available", async ({ page }) => {
+  await page.route("**/api/weather?*", (route) =>
+    route.fulfill({ status: 502, json: { detail: "Offline" } }),
+  );
+  await page.route("https://api.open-meteo.com/**", (route) => route.abort());
+  await page.goto("/#dashboard");
+  await expect(page.locator("#conf")).toContainText(/fallback 26\s?°C/i);
+  await expect(page.locator("#kDays")).toHaveText("245");
+  await expect(page.locator("#weather")).toContainText(/unavailable/i);
+});
+
+test("3D cameras, layers, snapshot and shared growth timeline work together", async ({ page }) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 1024, height: 720 });
+  await page.goto("/#twin");
+  await expect(page.locator("#slotTwin #view canvas")).toBeVisible({ timeout: 30000 });
+  await expect(page.locator("#snap")).toBeEnabled({ timeout: 30000 });
+  await page.locator("#detail").selectOption("4");
+  await page.locator("#colorMode").selectOption("health");
+  for (const id of ["tPlants", "tFruit", "tObjects"]) {
+    await page.locator("#" + id).uncheck();
+    await page.locator("#" + id).check();
+  }
+  for (const view of ["top", "overview", "close"]) {
+    await page.locator(`[data-view="${view}"]`).click();
+  }
+  const png = await download(page, "#snap", "Eborda Pineapple Plantation.png");
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect(png.length).toBeGreaterThan(5000);
+
+  await page.goto("/#phenology");
+  await expect(page.locator("#slotPheno #view canvas")).toBeVisible();
+  await expect(page.locator("#wxTiles")).toContainText("32%");
+  await expect(page.locator("#dap")).toHaveValue("200");
+  await page.locator("#dap").press("Home");
+  await expect(page.locator("#dapLbl")).toContainText("Planting");
+  await page.locator("#play").click();
+  await expect(page.locator("#dap")).not.toHaveValue("0");
+  await page.locator("#play").click();
+  await page.locator("#today").click();
+  await expect(page.locator("#dap")).toHaveValue("200");
+  await expect(page.locator("#fc")).toContainText("245");
+  await page.locator("#scen").selectOption("warm");
+  await expect(page.locator("#fc")).not.toContainText("245");
+  await page.locator("#cfgBtn").click();
+  await expect(page.locator("#cfgDlg")).toBeVisible();
+  const target = page.locator('#cfg [data-c="target"]');
+  await expect(target).toHaveValue("1.1");
+  await target.fill("1.2");
+  await target.blur();
+  await page.locator("#cfgClose").click();
+  await expect(page.locator("#cfgDlg")).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("pt_cfg")!).target)).toBe(1.2);
+});
+
+test("all seven routes adapt to narrow, landscape, tablet and desktop widths", async ({ page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("#dashTitle")).toContainText("Eborda");
+  const sizes = [
+    [320, 568],
+    [390, 844],
+    [768, 1024],
+    [844, 390],
+    [1024, 768],
+    [1440, 900],
+    [1920, 1080],
+  ];
+  for (const route of ["home", "dashboard", "fields", "health", "market", "twin", "phenology"]) {
+    await page.goto("/#" + route);
+    await expect(page.locator("#" + route)).toBeVisible();
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      const overflow = await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+        return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      });
+      expect.soft(overflow, `#${route} at ${width}×${height} overflows horizontally`).toBeLessThanOrEqual(1);
+    }
+    await expect(page.locator("#" + route)).not.toContainText(/NaN|undefined|Infinity/);
+  }
+});

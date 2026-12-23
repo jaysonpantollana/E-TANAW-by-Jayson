@@ -1,0 +1,133 @@
+import json
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from defusedxml.common import DTDForbidden
+
+from backend import market_api
+from backend.market_sources import parse_news, parse_prices, report_url
+
+HEADER = """Department of Agriculture
+DAILY PRICE INDEX
+National Capital Region (NCR)
+(Monday, December 22, 2025)
+Prevailing Retail Price of Agri-fishery Commodities in Selected Wet Markets
+FRUITS
+"""
+NOTES = "\n - Agri-fishery commodities except egg: Peso per Kilogram"
+REPORT = HEADER + "Pineapple Ripe 143.14" + NOTES
+
+
+class Sources(TestCase):
+    def test_index_restricts_links_to_da_daily_reports(self):
+        path = "/wp-content/uploads/2025/12/Daily-Price-Index-December-22-2025.pdf"
+        html = f'<a href="https://example.com{path}">A</a><a href="{path}">B</a>'
+        self.assertEqual(report_url(html), "https://www.da.gov.ph" + path)
+        with self.assertRaises(ValueError):
+            report_url("<html>Access denied</html>")
+
+    def test_published_price_and_date(self):
+        self.assertEqual(parse_prices(REPORT), {
+            "commodity": "Pineapple", "currency": "PHP", "unit": "kg",
+            "prices": [{"region": "NCR", "variety": None, "price": 143.14}],
+            "lastUpdated": "2025-12-22",
+        })
+
+    def test_multiple_varieties_and_units(self):
+        data = parse_prices(HEADER + """Pineapple (Hawaiian) Ripe 81.20
+Region XII
+Pineapple Formosa Variety, Ripe 65.50
+Pineapple per piece 80.00
+Pineapple Juice 32.00
+""" + NOTES)
+        self.assertEqual(data["prices"], [
+            {"region": "NCR", "variety": "Hawaiian", "price": 81.2},
+            {"region": "Region XII", "variety": "Formosa", "price": 65.5},
+        ])
+
+    def test_unknown_units_missing_and_non_price_values(self):
+        for body in ["Pineapple Ripe 52", "Pineapple n/a\nPapaya 45.90" + NOTES,
+                     "Pineapple 0.00" + NOTES, "Pineapple 25.00 40.00" + NOTES]:
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                parse_prices(HEADER + body)
+
+    def test_rss_sorts_limits_and_escapes(self):
+        def item(day, url):
+            return (f"<item><title>Farm &amp; crop - Example</title><link>{url}</link>"
+                    f"<pubDate>{day} Jan 2025 10:00:00 +0800</pubDate><source>Example</source></item>")
+        xml = "".join(item(n, f"https://example.org/{n}") for n in range(1, 9))
+        xml += item(9, "javascript:alert(1)") + item(8, "https://example.org/8") + item("bad", "https://example.org")
+        data = parse_news(f"<rss><channel>{xml}</channel></rss>".encode())
+        self.assertEqual([a["link"][-1] for a in data], list("876543"))
+        self.assertEqual(data[0]["title"], "Farm & crop")
+        self.assertEqual(data[0]["pubDate"], "2025-01-08T02:00:00+00:00")
+        with self.assertRaises(DTDForbidden):
+            parse_news(b'<!DOCTYPE rss><rss/>')
+        with self.assertRaises(ValueError):
+            parse_news(b"<rss/>")
+
+
+class Routes(TestCase):
+    def setUp(self):
+        self.cache = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(market_api, "CACHE", self.cache))
+        self.enterContext(patch.object(market_api.log, "warning"))
+        app = FastAPI()
+        app.include_router(market_api.router)
+        self.client = self.enterContext(TestClient(app))
+        self.price = self.enterContext(patch.object(market_api, "fetch_prices"))
+        self.price.return_value = parse_prices(REPORT)
+        self.url = "/api/pineapple-price"
+
+    def expire(self):
+        path = self.cache / "price.json"
+        entry = json.loads(path.read_text())
+        entry["checked"] -= 21601
+        path.write_text(json.dumps(entry))
+
+    def test_cache_and_stale_on_timeout_or_block(self):
+        original = self.client.get(self.url)
+        self.assertEqual(original.status_code, 200)
+        self.assertEqual(self.client.get(self.url).json(), original.json())
+        self.price.assert_called_once()
+        for error in [TimeoutError(), ValueError("blocked")]:
+            self.expire()
+            self.price.side_effect = error
+            cached = self.client.get(self.url)
+            self.assertEqual(cached.json(), original.json())
+            self.assertEqual(cached.headers["X-Data-Stale"], "true")
+            self.assertEqual(self.client.get(self.url).json(), original.json())
+        self.assertEqual(self.price.call_count, 3)
+
+    def test_trend_survives_same_day_and_older_reports(self):
+        self.client.get(self.url)
+        for _ in range(2):
+            self.expire()
+            self.price.return_value = parse_prices(REPORT.replace("22,", "23,").replace("143.14", "141.89"))
+            new = self.client.get(self.url).json()
+            self.assertEqual(new["prices"][0]["previous"], {"date": "2025-12-22", "price": 143.14})
+        self.expire()
+        self.price.return_value = parse_prices(REPORT)
+        self.assertEqual(self.client.get(self.url).json(), new)
+
+    def test_cold_failure_and_independent_news(self):
+        self.price.side_effect = TimeoutError()
+        with patch.object(market_api, "fetch_news", return_value=[{"title": "Farm report"}]) as news:
+            for _ in range(2):
+                error = self.client.get(self.url)
+                self.assertEqual(error.status_code, 503)
+                self.assertGreater(int(error.headers["Retry-After"]), 21000)
+                self.assertEqual(self.client.get("/api/pineapple-news").json(), news.return_value)
+            news.assert_called_once()
+        self.price.assert_called_once()
+
+    def test_simultaneous_misses_refresh_once(self):
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(self.client.get, [self.url] * 4))
+        self.assertTrue(all(r.status_code == 200 for r in results))
+        self.price.assert_called_once()

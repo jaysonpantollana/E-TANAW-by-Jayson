@@ -1,0 +1,17 @@
+# Runtime dependencies for backend.main and the terrain and field services.
+fastapi
+uvicorn
+numpy
+requests
+httpx
+defusedxml>=0.7.1,<1
+filelock>=3.16,<4
+pypdf>=7.2,<8
+trimesh
+mapbox-earcut
+pillow
+scipy
+shapely
+pystac-client
+rasterio
+pyproj

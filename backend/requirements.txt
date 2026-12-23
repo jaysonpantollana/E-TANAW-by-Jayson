@@ -4,6 +4,9 @@ uvicorn
 python-multipart
 requests
 httpx
+defusedxml>=0.7.1,<1
+filelock>=3.16,<4
+pypdf>=7.2,<8
 
 # Computer Vision, AI & Image Processing
 opencv-python

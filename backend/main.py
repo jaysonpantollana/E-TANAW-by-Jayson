@@ -5,11 +5,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from backend.terrain_engine import build_twin
 from backend import field_services as fs
+from backend.market_api import router as market_router
 
 ROOT = Path(__file__).resolve().parent.parent
 FIELDS = ROOT / "storage" / "fields"; FIELDS.mkdir(parents=True, exist_ok=True)
 JOBS: dict = {}
 app = FastAPI(title="PineTwin")
+app.include_router(market_router)
 
 
 class Req(BaseModel):
@@ -93,4 +95,4 @@ def ndvi(fid: str):
 
 
 app.mount("/storage", StaticFiles(directory=ROOT / "storage"), name="storage")
-app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="frontend")
+app.mount("/", StaticFiles(directory=ROOT / "frontend" / "dist", html=True, check_dir=False), name="frontend")
