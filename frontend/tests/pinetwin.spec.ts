@@ -198,6 +198,37 @@ test("rolling numbers replay every time a page is entered again", async ({ page 
   await expect(days).toHaveText("245", { timeout: 10_000 });
 });
 
+test("nav thumb lands on the active tab, including after rapid clicks", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 960 });
+  await page.goto("/");
+  const thumb = page.locator("#links .thumb");
+  const link = (href: string) => page.locator(`#nav .links a[href="${href}"]`);
+  // The thumb is padded 8px either side of the tab it marks.
+  const settled = (href: string) =>
+    expect
+      .poll(
+        async () => {
+          const t = await thumb.boundingBox();
+          const a = await link(href).boundingBox();
+          return t && a ? Math.round(t.x - (a.x - 8)) : null;
+        },
+        { timeout: 15_000 },
+      )
+      .toBe(0);
+  // Phenology and the twin attach the 3D viewer synchronously, which used to
+  // stall the thumb's main-thread transition halfway across the tabs.
+  for (const href of ["#dashboard", "#twin", "#phenology", "#health", "#market", "#home"]) {
+    await link(href).click();
+    await settled(href);
+  }
+  // Interrupted moves must start from where the thumb really is: clicking
+  // through several tabs quickly still ends on the last one.
+  await link("#dashboard").click();
+  await link("#market").click();
+  await link("#health").click();
+  await settled("#health");
+});
+
 test("market presets, costs, buyer and edited assumptions persist and reset", async ({ page }) => {
   await page.goto("/#market");
   const price = page.locator('[data-k="price.0"]');

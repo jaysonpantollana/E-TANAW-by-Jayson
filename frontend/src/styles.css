@@ -536,6 +536,7 @@ figure {
 }
 .how-band {
   position: relative;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
 }
 #features,
 #how {
@@ -635,9 +636,10 @@ figure {
   text-wrap: pretty;
 }
 #how {
-  display: grid;
-  grid-template-columns: 40% 1fr;
-  border-top: 1px solid var(--line);
+  display: block;
+}
+.how-head {
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
 }
 #how h2 {
   margin-bottom: 0.8rem;
@@ -645,10 +647,44 @@ figure {
 #how ol {
   --pad: clamp(1.1rem, 1.8vw, 1.6rem);
   list-style: none;
-  counter-reset: step;
   padding: 0;
   display: grid;
   gap: 1rem;
+}
+.how-marquee {
+  min-width: 0;
+  overflow: hidden;
+}
+.how-marquee.is-animated {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+}
+#how ol.is-marquee {
+  --gap: 1rem;
+  display: flex;
+  width: max-content;
+  gap: var(--gap);
+  animation: how-marquee 46s linear infinite;
+}
+#how ol.is-marquee > li {
+  flex: 0 0 clamp(17rem, 80vw, 22rem);
+}
+.how-marquee.is-animated:hover ol,
+.how-marquee.is-animated:focus-within ol {
+  animation-play-state: paused;
+}
+@keyframes how-marquee {
+  from {
+    transform: translateX(calc(-50% - var(--gap) / 2));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #how ol.is-marquee {
+    animation: none;
+  }
 }
 #how li {
   position: relative;
@@ -661,7 +697,6 @@ figure {
     inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   backdrop-filter: blur(18px) saturate(150%);
-  counter-increment: step;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   #how li {
@@ -669,7 +704,7 @@ figure {
   }
 }
 #how li::before {
-  content: counter(step);
+  content: attr(data-step);
   position: absolute;
   left: var(--pad);
   top: var(--pad);

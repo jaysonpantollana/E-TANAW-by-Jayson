@@ -66,7 +66,28 @@ let lastPage = "";
 // Segmented-control thumb: it spans the old and new tab, then contracts into
 // place so it reads as a rubber band stretching across the gap.
 const navThumb = document.querySelector<HTMLElement>("#links .thumb");
-let thumbAt: { left: number; width: number } | null = null;
+let thumbFrame = 0;
+// The transition runs on the main thread, so starting it while a navigation is
+// still doing synchronous page setup (attaching the 3D viewer, drawing charts)
+// strands it halfway across the tabs. Coalesce moves into the next frame so the
+// animation only starts once that work is done.
+function scheduleThumb(animate = true) {
+  cancelAnimationFrame(thumbFrame);
+  thumbFrame = requestAnimationFrame(() => {
+    thumbFrame = 0;
+    moveThumb(animate);
+  });
+}
+// The rendered position, not the last target: a move can start while the
+// previous transition is still in flight (or was frozen by a long task), and
+// the rubber band must stretch from where the thumb actually is.
+function thumbGeometry(): { left: number; width: number } | null {
+  if (!navThumb) return null;
+  const cs = getComputedStyle(navThumb);
+  const left = parseFloat(cs.left);
+  const width = parseFloat(cs.width);
+  return Number.isFinite(left) && Number.isFinite(width) ? { left, width } : null;
+}
 function moveThumb(animate = true) {
   const active = document.querySelector<HTMLAnchorElement>("#nav .links a.on");
   if (!navThumb || !active) return;
@@ -79,17 +100,17 @@ function moveThumb(animate = true) {
   const settle = () => {
     navThumb.style.left = `${left}px`;
     navThumb.style.width = `${width}px`;
-    thumbAt = { left, width };
   };
-  if (!animate || !thumbAt) {
+  const from = thumbGeometry();
+  if (!animate || !from) {
     navThumb.style.transition = "none";
     settle();
     void navThumb.offsetWidth;
     navThumb.style.transition = "";
     return;
   }
-  const lo = Math.min(thumbAt.left, left);
-  const hi = Math.max(thumbAt.left + thumbAt.width, left + width);
+  const lo = Math.min(from.left, left);
+  const hi = Math.max(from.left + from.width, left + width);
   navThumb.style.transition = "none";
   navThumb.style.left = `${lo}px`;
   navThumb.style.width = `${hi - lo}px`;
@@ -97,8 +118,8 @@ function moveThumb(animate = true) {
   navThumb.style.transition = "";
   settle();
 }
-addEventListener("resize", () => moveThumb(false));
-if (document.fonts) document.fonts.ready.then(() => moveThumb(false));
+addEventListener("resize", () => scheduleThumb(false));
+if (document.fonts) document.fonts.ready.then(() => scheduleThumb(false));
 
 function route(fromNav = false) {
   const key = location.hash.slice(1);
@@ -119,7 +140,7 @@ function route(fromNav = false) {
     if (active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  moveThumb(lastPage !== "");
+  scheduleThumb(lastPage !== "");
   document.body.dataset.page = p;
   // Entering a different page starts its readouts from zero so the rolling
   // number animation replays instead of showing the last session's values.
