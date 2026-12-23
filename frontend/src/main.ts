@@ -39,6 +39,7 @@ import {
 } from "lucide";
 import { $, $$ } from "./dom";
 import { initCardMarquee } from "./cardMarquee";
+import { initHowAccordion } from "./howAccordion";
 import { mountRibbons } from "./ribbons";
 import "./theme";
 import "./app";
@@ -170,6 +171,7 @@ $("new").onclick = () => {
 };
 
 initCardMarquee();
+initHowAccordion();
 
 // Ribbon backdrop behind the workspace pages (everything except Home).
 // Slower than the reference scene so the backdrop drifts instead of flowing.

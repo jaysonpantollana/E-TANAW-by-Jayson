@@ -94,6 +94,7 @@
       body {
         margin: 0;
         min-height: 100vh;
+        min-height: 100dvh;
         background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 88%, var(--surface)), var(--bg) 55%);
         color: var(--ink);
         font:
@@ -106,7 +107,17 @@
       .stage {
         max-width: 1240px;
         margin: 0 auto;
-        padding: clamp(20px, 4vw, 64px) clamp(16px, 3vw, 32px);
+        padding: 20px 16px;
+      }
+      @media (min-width: 720px) {
+        .stage {
+          padding: 32px 24px;
+        }
+      }
+      @media (min-width: 1024px) {
+        .stage {
+          padding: 48px 32px;
+        }
       }
 
       /* ---------------------------------------------------------------- */
@@ -117,23 +128,38 @@
         background: var(--glass);
         border: 1px solid var(--glass-line);
         box-shadow: var(--shadow), inset 0 1px 0 var(--glass-hi);
-        -webkit-backdrop-filter: blur(22px) saturate(160%);
-        backdrop-filter: blur(22px) saturate(160%);
-        padding: clamp(20px, 2.4vw, 28px);
+        -webkit-backdrop-filter: blur(22px) saturate(140%);
+        backdrop-filter: blur(22px) saturate(140%);
+        padding: 20px;
+      }
+      @media (min-width: 720px) {
+        .desk {
+          padding: 24px;
+        }
+      }
+      @media (min-width: 1024px) {
+        .desk {
+          padding: 28px;
+        }
       }
 
       .desk-head {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
         gap: 12px 24px;
         flex-wrap: wrap;
-        padding-bottom: 20px;
+        padding-bottom: 24px;
+      }
+      @media (min-width: 721px) {
+        .desk-head {
+          align-items: baseline;
+        }
       }
       .desk-title {
         display: flex;
         align-items: baseline;
-        gap: 14px;
+        gap: 12px;
         flex-wrap: wrap;
         min-width: 0;
       }
@@ -152,13 +178,14 @@
       .desk-source select {
         appearance: none;
         border: 1px solid transparent;
-        border-radius: 7px;
+        border-radius: 8px;
         background: transparent;
         color: var(--muted);
         font: inherit;
         font-weight: 500;
-        padding: 3px 20px 3px 6px;
-        margin-left: -6px;
+        min-height: 32px;
+        padding: 4px 20px 4px 8px;
+        margin-left: -8px;
         cursor: pointer;
         background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
           linear-gradient(135deg, currentColor 50%, transparent 50%);
@@ -172,18 +199,24 @@
         border-color: var(--line);
         color: var(--ink);
       }
+      .desk-source select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
 
       .seg {
         display: inline-flex;
-        gap: 2px;
-        padding: 3px;
-        border-radius: 11px;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 12px;
         border: 1px solid var(--line);
         background: color-mix(in srgb, var(--ink) 3%, transparent);
       }
       .seg button {
-        min-height: 30px;
-        padding: 0 13px;
+        flex: 1 1 0;
+        min-width: 44px;
+        min-height: 32px;
+        padding: 0 12px;
         border: 0;
         border-radius: 8px;
         background: transparent;
@@ -192,17 +225,17 @@
         font-size: 0.8125rem;
         font-weight: 550;
         cursor: pointer;
-        transition: background-color 140ms ease, color 140ms ease;
+        transition: background-color 140ms ease, color 140ms ease, transform 100ms ease;
       }
       .seg button:hover {
         color: var(--ink);
       }
+      .seg button:active {
+        transform: scale(0.97);
+      }
       .seg button[aria-pressed="true"] {
-        background: var(--seg-active);
-        color: var(--ink);
-        box-shadow:
-          inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent),
-          0 1px 2px #0000001a;
+        background: var(--ink);
+        color: var(--surface);
       }
       .seg button:focus-visible {
         outline: 2px solid var(--accent);
@@ -212,6 +245,10 @@
         .seg button {
           min-height: 44px;
         }
+        .desk-source select {
+          min-height: 44px;
+          padding-block: 10px;
+        }
       }
 
       /* Quote band ------------------------------------------------------ */
@@ -220,14 +257,13 @@
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: end;
         gap: 16px 32px;
-        padding: 2px 0 24px;
-        border-bottom: 1px solid var(--line);
+        padding: 0 0 24px;
       }
       .price {
         display: flex;
         align-items: baseline;
         margin: 0;
-        font-size: clamp(2.5rem, 4.6vw, 3.4rem);
+        font-size: clamp(2.25rem, 4.6vw, 3.4rem);
         font-weight: 560;
         line-height: 1;
         letter-spacing: -0.035em;
@@ -239,6 +275,7 @@
         margin-right: 0.06em;
         align-self: flex-start;
         margin-top: 0.16em;
+        color: var(--gold);
       }
       .price .unit {
         margin-left: 0.3em;
@@ -251,8 +288,8 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 6px 10px;
-        margin: 12px 0 0;
+        gap: 4px 12px;
+        margin: 8px 0 0;
         font-size: 0.9375rem;
         color: var(--muted);
       }
@@ -264,8 +301,8 @@
         font-variant-numeric: tabular-nums;
       }
       .delta .move svg {
-        width: 15px;
-        height: 15px;
+        width: 16px;
+        height: 16px;
         flex: none;
         stroke-width: 2;
       }
@@ -278,13 +315,16 @@
 
       .meta {
         display: grid;
-        gap: 5px;
+        gap: 4px;
         justify-items: end;
         text-align: right;
         font-size: 0.8125rem;
-        line-height: 1.45;
+        line-height: 20px;
         color: var(--muted);
         font-variant-numeric: tabular-nums;
+      }
+      .meta p {
+        margin: 0;
       }
       .meta b {
         font-weight: 500;
@@ -295,7 +335,7 @@
       }
       .meta .sep {
         color: var(--faint);
-        padding: 0 2px;
+        padding: 0 4px;
       }
 
       /* Plot ------------------------------------------------------------ */
@@ -312,8 +352,8 @@
         display: flex;
         align-items: baseline;
         flex-wrap: wrap;
-        gap: 8px 20px;
-        padding: 14px 16px 10px;
+        gap: 8px 16px;
+        padding: 16px 16px 8px;
       }
       .plot-id {
         display: flex;
@@ -334,18 +374,21 @@
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
-        gap: 4px 14px;
+        gap: 4px 16px;
         margin: 0 0 0 auto;
         font-size: 0.8125rem;
+        line-height: 16px;
         color: var(--muted);
         font-variant-numeric: tabular-nums;
       }
       .ohlc div {
         display: flex;
         align-items: baseline;
-        gap: 5px;
+        gap: 4px;
+        min-width: 0;
       }
       .ohlc dt {
+        min-width: 9px;
         font-size: 0.6875rem;
         font-weight: 550;
         letter-spacing: 0.04em;
@@ -356,24 +399,12 @@
         color: var(--ink);
         font-weight: 500;
       }
-      .chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-      }
-      .chip.down {
-        color: var(--down);
-      }
-      .chip.up {
-        color: var(--up);
+      .ohlc abbr {
+        text-decoration: none;
       }
 
       .chart {
         position: relative;
-        padding: 0 0 2px;
       }
       .chart svg {
         display: block;
@@ -387,7 +418,7 @@
         outline-offset: -2px;
       }
       .chart text {
-        font-size: 10.5px;
+        font-size: 12px;
         fill: var(--plot-axis);
         font-variant-numeric: tabular-nums;
       }
@@ -398,12 +429,6 @@
       .chart .axis-tick {
         stroke: color-mix(in srgb, var(--plot-axis) 40%, transparent);
         stroke-width: 1;
-      }
-      .chart .trail {
-        fill: none;
-        stroke: var(--plot-axis);
-        stroke-width: 1;
-        opacity: 0.22;
       }
       .chart .candle.up {
         color: var(--up);
@@ -419,7 +444,7 @@
         stroke-width: 1;
         opacity: 0.6;
       }
-      .chart .last rect {
+      .chart .last.up rect {
         fill: var(--up);
       }
       .chart .last.down rect {
@@ -428,7 +453,10 @@
       .chart .last text {
         fill: var(--on-tag);
         font-weight: 650;
-        font-size: 10px;
+        font-size: 11px;
+      }
+      .chart .cross[hidden] {
+        display: none;
       }
       .chart .cross line {
         stroke: color-mix(in srgb, var(--plot-axis) 60%, transparent);
@@ -439,7 +467,7 @@
         stroke: var(--plot);
         stroke-width: 1.5;
       }
-      .chart .readout {
+      .sr-only {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -449,23 +477,27 @@
         white-space: nowrap;
       }
 
+      .chart .empty {
+        margin: 0;
+        padding: 2rem 16px;
+        font-size: 0.875rem;
+        color: var(--muted);
+      }
       .tip {
         position: absolute;
-        top: 5px;
+        top: 8px;
         transform: translateX(-50%);
         display: grid;
         gap: 1px;
-        padding: 7px 10px 8px;
+        padding: 8px 12px;
         border-radius: 8px;
         background: var(--tip-bg);
         border: 1px solid var(--line);
         box-shadow: var(--shadow);
         font-size: 0.75rem;
-        line-height: 1.35;
+        line-height: 16px;
         pointer-events: none;
         white-space: nowrap;
-        opacity: 1;
-        transition: opacity 120ms ease;
       }
       .tip[hidden] {
         display: none;
@@ -478,47 +510,8 @@
         font-variant-numeric: tabular-nums;
       }
 
-      .plot-foot {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px 16px;
-        flex-wrap: wrap;
-        padding: 10px 16px 12px;
-        border-top: 1px solid color-mix(in srgb, var(--plot-line) 70%, transparent);
-      }
-      .legend {
-        display: flex;
-        gap: 16px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        font-size: 0.8125rem;
-        color: var(--muted);
-      }
-      .legend li {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-      }
-      .legend .key {
-        width: 9px;
-        height: 12px;
-        flex: none;
-        color: var(--plot-axis);
-        opacity: 0.75;
-      }
-      .foot-hint {
-        font-size: 0.75rem;
-        color: var(--faint);
-        font-variant-numeric: tabular-nums;
-      }
-
       /* Narrow screens -------------------------------------------------- */
       @media (max-width: 720px) {
-        .desk-head {
-          align-items: flex-start;
-        }
         .seg {
           width: 100%;
         }
@@ -535,25 +528,22 @@
           gap: 2px;
         }
         .plot-head {
-          gap: 10px 16px;
+          gap: 8px 16px;
         }
         .plot-id {
           flex: 1 1 auto;
-        }
-        .chip {
-          order: 2;
-          margin-left: auto;
         }
         .ohlc {
           order: 3;
           width: 100%;
           margin-left: 0;
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 4px 10px;
         }
-        .price {
-          font-size: clamp(2.2rem, 10vw, 2.8rem);
+      }
+      @media (max-width: 480px) {
+        .ohlc {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px 12px;
         }
       }
 
@@ -562,18 +552,65 @@
           transition: none !important;
         }
       }
-      @media (prefers-contrast: more) {
-        .seg {
-          border-color: var(--border);
+      @media (prefers-reduced-transparency: reduce) {
+        .desk {
+          background: var(--surface);
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
         }
+      }
+      @media (prefers-contrast: more) {
+        :root {
+          --faint: #5a5a55;
+          --plot-axis: #4a524d;
+          --line: #b5b5ae;
+          --plot-grid: #c6c6bf;
+        }
+        .desk {
+          background: var(--surface);
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+        }
+        .seg,
         .plot-frame {
           border-color: var(--border);
+        }
+      }
+      @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+        :root {
+          --faint: #b9b9b3;
+          --plot-axis: #b9c0bc;
+          --line: #6b6b66;
+          --plot-grid: #3a423e;
+        }
+      }
+      @media (forced-colors: active) {
+        .chart .candle.up rect {
+          fill: CanvasText;
+        }
+        .chart .candle.down rect {
+          fill: Canvas;
+          stroke: CanvasText;
+          stroke-width: 1.25;
+        }
+        .chart .last.up rect,
+        .chart .last.down rect {
+          fill: Canvas;
+          stroke: CanvasText;
+        }
+        .chart .last text {
+          fill: CanvasText;
+        }
+        .seg button[aria-pressed="true"] {
+          outline: 2px solid ButtonText;
+          outline-offset: -2px;
         }
       }
     </style>
   </head>
   <body>
     <main class="stage">
+      <h1 class="sr-only">PineTwin price desk</h1>
       <section class="desk" aria-labelledby="deskTitle">
         <header class="desk-head">
           <div class="desk-title">
@@ -594,8 +631,13 @@
 
         <div class="desk-band">
           <div>
-            <p class="price" aria-label="143.14 pesos per kilogram">
-              <span class="cur" aria-hidden="true">₱</span>143.14<span class="unit">/kg</span>
+            <p class="price">
+              <span class="sr-only">143.14 pesos per kilogram</span>
+              <span class="cur" aria-hidden="true">₱</span><span aria-hidden="true">143.14</span><span
+                class="unit"
+                aria-hidden="true"
+                >/kg</span
+              >
             </p>
             <p class="delta down">
               <span class="move">
@@ -617,31 +659,20 @@
           <div class="plot-frame">
             <div class="plot-head">
               <div class="plot-id"><b>NCR</b><span>Dec 22, 2026</span></div>
-              <dl class="ohlc" aria-label="Latest report open, high, low and close">
-                <div><dt>O</dt><dd>₱150.15</dd></div>
-                <div><dt>H</dt><dd>₱150.15</dd></div>
-                <div><dt>L</dt><dd>₱143.14</dd></div>
-                <div><dt>C</dt><dd>₱143.14</dd></div>
+              <dl class="ohlc">
+                <div><dt><abbr title="Open">O</abbr></dt><dd>₱150.15</dd></div>
+                <div><dt><abbr title="High">H</abbr></dt><dd>₱150.15</dd></div>
+                <div><dt><abbr title="Low">L</abbr></dt><dd>₱143.14</dd></div>
+                <div><dt><abbr title="Close">C</abbr></dt><dd>₱143.14</dd></div>
               </dl>
-              <span class="chip down" aria-label="Down 4.67 percent">−4.67%</span>
             </div>
 
             <div class="chart" id="chart">
               <div class="tip" hidden aria-hidden="true"></div>
-              <p class="readout" aria-live="polite" id="readout"></p>
-            </div>
-
-            <div class="plot-foot">
-              <ul class="legend">
-                <li>
-                  <svg class="key" viewBox="0 0 9 12" aria-hidden="true">
-                    <line x1="4.5" y1="0" x2="4.5" y2="12" stroke="currentColor" stroke-width="1" />
-                    <rect x="1" y="3" width="7" height="6" rx="1.5" fill="currentColor" />
-                  </svg>
-                  NCR
-                </li>
-              </ul>
-              <span class="foot-hint">Each mark is one report</span>
+              <p class="sr-only" id="chartHelp">
+                Use the left and right arrow keys to step through reports; Home and End jump to the
+                first and last.
+              </p>
             </div>
           </div>
         </div>
@@ -678,7 +709,7 @@
 
       const chart = document.getElementById("chart");
       const tip = chart.querySelector(".tip");
-      const readout = document.getElementById("readout");
+
       const countLabel = document.getElementById("reportCount");
       let range = 30;
       let index = 0;
@@ -708,13 +739,18 @@
         if (series.length < 2) {
           chart.querySelector("svg")?.remove();
           tip.hidden = true;
-          readout.textContent = "";
+          if (!chart.querySelector(".empty"))
+            chart.insertAdjacentHTML(
+              "afterbegin",
+              '<p class="empty">Not enough reports in this range</p>',
+            );
           countLabel.textContent = `${series.length} report${series.length === 1 ? "" : "s"}`;
           return;
         }
+        chart.querySelector(".empty")?.remove();
         const W = Math.max(240, chart.clientWidth || 900);
-        const H = Math.round(Math.min(360, Math.max(236, W * 0.33)));
-        const L = 14;
+        const H = Math.round(Math.min(360, Math.max(W < 480 ? 190 : 236, W * 0.33)));
+        const L = 16;
         const T = 16;
         const B = 38;
         const prices = series.map((p) => p.price);
@@ -722,8 +758,8 @@
         const tagText = money.format(series.at(-1).price);
         const R = Math.max(
           56,
-          ...ticks.map((v) => axisMoney.format(v).length * 6.4 + 18),
-          tagText.length * 6.4 + 26,
+          ...ticks.map((v) => axisMoney.format(v).length * 7.2 + 18),
+          tagText.length * 7.2 + 26,
         );
         const x = (i) => L + (i / (series.length - 1)) * (W - L - R);
         const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
@@ -731,21 +767,26 @@
         const lastY = y(last.price);
         const lastUp = series.at(-2) ? last.price >= series.at(-2).price : true;
 
+        let previousLabel = "";
         const grid = ticks
           .map((v) => {
             const ty = y(v);
             const nearTag = Math.abs(ty - lastY) < 16;
+            const label = axisMoney.format(v);
+            const duplicate = label === previousLabel;
+            previousLabel = label;
             return (
               `<line x1="${L}" x2="${W - R}" y1="${ty}" y2="${ty}"/>` +
-              (nearTag
+              (nearTag || duplicate
                 ? ""
-                : `<text x="${W - R + 8}" y="${ty}" dominant-baseline="middle">${axisMoney.format(v)}</text>`)
+                : `<text x="${W - R + 8}" y="${ty}" dominant-baseline="middle">${label}</text>`)
             );
           })
           .join("");
 
         const labels = (() => {
-          const count = Math.max(2, Math.min(series.length, Math.floor((W - L - R) / 72) + 1));
+          const spacing = W < 520 ? 112 : 128;
+          const count = Math.max(2, Math.min(series.length, Math.floor((W - L - R) / spacing) + 1));
           const out = [];
           for (let i = 0; i < count; i++) {
             const at = Math.round((i / (count - 1)) * (series.length - 1));
@@ -767,8 +808,8 @@
           .join("");
 
         const slot = (W - L - R) / (series.length - 1);
-        const body = Math.max(3, Math.min(8, slot * 0.4));
-        const cap = body + 5;
+        const body = Math.max(3, Math.min(9, slot * 0.42));
+        const cap = body + 6;
         const candles = series
           .slice(1)
           .map((p, i) => {
@@ -786,10 +827,19 @@
 
         const cross = `<g class="cross" hidden><line y1="${T}" y2="${H - B}"/><circle r="4"/></g>`;
 
-        chart.querySelector("svg")?.remove();
+        const svgBefore = chart.querySelector("svg");
+        const hadFocus = document.activeElement === svgBefore;
+        const wasShown = !tip.hidden;
+        index = Math.min(index, series.length - 1);
+        const reading = series[index];
+        svgBefore?.remove();
+        tip.hidden = true;
         chart.insertAdjacentHTML(
           "afterbegin",
-          `<svg viewBox="0 0 ${W} ${H}" tabindex="0" role="img"
+          `<svg viewBox="0 0 ${W} ${H}" tabindex="0" role="slider"
+            aria-valuemin="1" aria-valuemax="${series.length}" aria-valuenow="${index + 1}"
+            aria-valuetext="${fullDate.format(reading.date)}: ${money.format(reading.price)} per kilogram"
+            aria-describedby="chartHelp"
             aria-label="NCR retail pineapple price, ${series.length} reports from ${dayMonth.format(series[0].date)} to ${dayMonth.format(last.date)}, latest ${money.format(last.price)} per kilogram">
             <g class="grid" aria-hidden="true">${grid}</g>
             <g aria-hidden="true">${reportTicks}${labels}${candles}${tag}</g>
@@ -797,12 +847,14 @@
             <rect x="0" y="0" width="${W}" height="${H}" fill="transparent" class="hit"/>
           </svg>`,
         );
-        index = series.length - 1;
         countLabel.textContent = `${series.length} reports`;
-        bindPointer(series, x, y, W);
+        const api = bindPointer(series, x, y, W);
+        if (wasShown) api.show(index);
+        if (hadFocus) chart.querySelector("svg").focus({ preventScroll: true });
+        lastWidth = chart.clientWidth;
       }
 
-      function placeTip(series, i, x, W, announce) {
+      function placeTip(series, i, x, W) {
         tip.innerHTML = `<b>${fullDate.format(series[i].date)}</b><span>${money.format(series[i].price)} / kg</span>`;
         tip.hidden = false;
         const box = chart.clientWidth;
@@ -810,8 +862,6 @@
         const px = (x(i) / W) * box;
         const at = box <= half * 2 ? box / 2 : Math.min(Math.max(px, half), box - half);
         tip.style.left = `${at}px`;
-        if (announce)
-          readout.textContent = `${fullDate.format(series[i].date)}: ${money.format(series[i].price)} per kilogram`;
       }
 
       function bindPointer(series, x, y, W) {
@@ -827,7 +877,7 @@
             if (Math.abs(x(i) - vx) < Math.abs(x(best) - vx)) best = i;
           return best;
         };
-        const show = (i, announce = false) => {
+        const show = (i) => {
           if (i === index && !tip.hidden) return;
           index = i;
           cross.removeAttribute("hidden");
@@ -836,8 +886,14 @@
           dot.setAttribute("cx", x(i));
           dot.setAttribute("cy", y(series[i].price));
           const prev = series[i - 1];
-          dot.style.fill = prev && series[i].price < prev.price ? "var(--down)" : "var(--up)";
-          placeTip(series, i, x, W, announce);
+          const fell = prev && series[i].price < prev.price;
+          dot.style.fill = fell ? "var(--down)" : "var(--up)";
+          svg.setAttribute("aria-valuenow", i + 1);
+          svg.setAttribute(
+            "aria-valuetext",
+            `${fullDate.format(series[i].date)}: ${money.format(series[i].price)} per kilogram${prev ? `, ${fell ? "down" : "up"} ${Math.abs(((series[i].price - prev.price) / prev.price) * 100).toFixed(1)}% from the previous report` : ""}`,
+          );
+          placeTip(series, i, x, W);
         };
         const hide = () => {
           cross.setAttribute("hidden", "");
@@ -855,18 +911,19 @@
         svg.addEventListener("blur", hide);
         svg.addEventListener("keydown", (event) => {
           const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-          if (step) show(Math.min(series.length - 1, Math.max(0, index + step)), true);
-          else if (event.key === "Home") show(0, true);
-          else if (event.key === "End") show(series.length - 1, true);
+          if (step) show(Math.min(series.length - 1, Math.max(0, index + step)));
+          else if (event.key === "Home") show(0);
+          else if (event.key === "End") show(series.length - 1);
           else if (event.key === "Escape") hide();
           else return;
           event.preventDefault();
         });
+        return { show, hide };
       }
 
       document.getElementById("seg").addEventListener("click", (event) => {
         const button = event.target.closest("button");
-        if (!button) return;
+        if (!button || button.getAttribute("aria-pressed") === "true") return;
         range = Number(button.dataset.days);
         for (const b of document.querySelectorAll("#seg button"))
           b.setAttribute("aria-pressed", String(b === button));
@@ -874,7 +931,19 @@
         render();
       });
 
-      new ResizeObserver(() => requestAnimationFrame(render)).observe(chart);
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || tip.hidden) return;
+        tip.hidden = true;
+        chart.querySelector(".cross")?.setAttribute("hidden", "");
+      });
+
+      new ResizeObserver(() => {
+        cancelAnimationFrame(pendingFrame);
+        pendingFrame = requestAnimationFrame(() => {
+          const width = chart.clientWidth;
+          if (width > 0 && Math.abs(width - lastWidth) > 4) render();
+        });
+      }).observe(chart);
       render();
     </script>
   </body>
