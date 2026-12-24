@@ -1,12 +1,22 @@
 import { $ } from "./dom";
 import { marketFeed } from "./marketFeed";
-import { renderChart, type Series } from "./marketChart";
+import { renderChart, type Point, type Series } from "./marketChart";
 
 type History = { currency: string; unit: string; series: Series[] };
 
 const target = $("dashPrice");
 let snapshot: History | undefined;
 let lastWidth = 0;
+
+function validPoint(point: Point) {
+  return (
+    /^\d{4}-\d\d-\d\d$/.test(point.date) &&
+    Number.isFinite(Date.parse(point.date)) &&
+    new Date(point.date).toISOString().slice(0, 10) === point.date &&
+    Number.isFinite(point.price) &&
+    point.price > 0
+  );
+}
 
 function render() {
   if (!snapshot || !target.clientWidth) return;
@@ -38,12 +48,13 @@ const history = marketFeed(
       .map((s) => ({
         ...s,
         points: s.points
-          .filter((p) => Number.isFinite(p.price) && p.price > 0 && Number.isFinite(Date.parse(p.date)))
+          .filter(validPoint)
           .sort((a, b) => a.date.localeCompare(b.date)),
       }))
       .filter((s) => s.region && s.points.length);
     if (!series.length) throw new Error("No published prices");
     snapshot = { ...data, series };
+    $("dashPriceSource").textContent = `retail · DA · ${data.currency}/${data.unit}`;
     render();
   },
   () => {

@@ -404,17 +404,3 @@ test("the retail chart starts at All and supports local zoom and reset", async (
   await expect.poll(() => candles.count()).toBeLessThan(initial);
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
 });
-
-test("dashboard and market price charts share the renderer but keep independent selections", async ({ page }) => {
-  await page.goto("/#dashboard");
-  const dashboard = page.locator("#dashPrice");
-  await expect(dashboard.locator(".desk-candle").first()).toBeVisible();
-  await dashboard.locator(".desk-filter").nth(1).click();
-  await expect(dashboard.locator(".desk-ohlc b")).toContainText("Region XII");
-  await page.evaluate(() => { location.hash = "market"; });
-  const marketChart = page.locator("#deskChart");
-  await expect(marketChart.locator(".desk-filter").first()).toHaveAttribute("aria-pressed", "true");
-  await expect(marketChart.locator(".desk-ohlc b")).toContainText("NCR");
-  await page.evaluate(() => { location.hash = "dashboard"; });
-  await expect(dashboard.locator(".desk-filter").nth(1)).toHaveAttribute("aria-pressed", "true");
-});

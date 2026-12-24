@@ -254,8 +254,9 @@ export function renderChart(
       return `<g class="desk-candle ${c.close >= c.open ? "up" : "down"}" data-date="${c.date}"><rect x="${x(c.date) - body / 2}" y="${top}" width="${body}" height="${height}"/></g>`;
     })
     .join("")}</g>`;
+  const candleDates = new Set(candleData.map((candle) => candle.date));
   const initialPrints = active.points
-    .filter((point) => !candleData.some((candle) => candle.date === point.date))
+    .filter((point) => !candleDates.has(point.date))
     .map((point) => `<line class="desk-print" x1="${x(point.date) - body / 2}" x2="${x(point.date) + body / 2}" y1="${y(point.price)}" y2="${y(point.price)}" stroke="var(--chart-axis)" stroke-width="2"/>`)
     .join("");
   target.classList.toggle("is-candles", candleData.length > 0);
@@ -266,7 +267,7 @@ export function renderChart(
   const low = latest ? Math.min(latest.open, latest.close) : 0;
   const changePct = latest && latest.open ? ((latest.close - latest.open) / latest.open) * 100 : 0;
   const ohlc = latest
-    ? `<div class="desk-ohlc"><b>${escapeHtml(seriesName(active))}</b><span>${escapeHtml(dateLabel(latest.date, monthly))}</span><dl><dt>O</dt><dd>${escapeHtml(money.format(latest.open))}</dd><dt>H</dt><dd>${escapeHtml(money.format(high))}</dd><dt>L</dt><dd>${escapeHtml(money.format(low))}</dd><dt>C</dt><dd>${escapeHtml(money.format(latest.close))}</dd></dl><strong class="${latest.close >= latest.open ? "up" : "down"}">${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%</strong></div>`
+    ? `<div class="desk-ohlc"><b>${escapeHtml(seriesName(active))}</b><span>${escapeHtml(dateLabel(latest.date, monthly))}</span><dl title="Open is the previous published price; high and low are the bounds of the report-to-report change."><dt>O</dt><dd>${escapeHtml(money.format(latest.open))}</dd><dt>H</dt><dd>${escapeHtml(money.format(high))}</dd><dt>L</dt><dd>${escapeHtml(money.format(low))}</dd><dt>C</dt><dd>${escapeHtml(money.format(latest.close))}</dd></dl><strong class="${latest.close >= latest.open ? "up" : "down"}">${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%</strong></div>`
     : `<div class="desk-ohlc"><b>${escapeHtml(seriesName(active))}</b>${latestActive ? `<span>${escapeHtml(dateLabel(latestActive.date, monthly))}</span><dl><dt>C</dt><dd>${escapeHtml(money.format(latestActive.price))}</dd></dl>` : "<span>No report in this view</span>"}</div>`;
 
   // A price tag pinned to the current print on the right scale, kept inside
@@ -327,6 +328,7 @@ export function renderChart(
       .map(({ s, idx }) => ({ s, i: s.styleIndex, idx, point: s.points.find((p) => p.date === date) }))
       .filter((row) => row.point);
     cursor.querySelector(".desk-dots")!.innerHTML = rows
+      .filter(({ idx, point }) => (!candleData.length || idx === activeSeries) && point!.price >= lo && point!.price <= hi)
       .map(
         ({ s, i, point }) =>
           `<circle cx="${px}" cy="${y(point!.price)}" r="4" style="fill:var(--s${(i % 4) + 1})"/>`,
@@ -397,7 +399,8 @@ export function renderChart(
         resetChartZoom(target);
         render();
       } else zoom(button.dataset.zoom === "in" ? 0.7 : 1.45, 0.5);
-      target.querySelector<HTMLButtonElement>(`[data-zoom="${button.dataset.zoom}"]`)?.focus({ preventScroll: true });
+      const nextButton = target.querySelector<HTMLButtonElement>(`[data-zoom="${button.dataset.zoom}"]:not(:disabled)`);
+      (nextButton ?? target.querySelector<SVGSVGElement>(".desk-plot"))?.focus({ preventScroll: true });
     };
   });
   svg.addEventListener("wheel", (event) => {
@@ -454,7 +457,7 @@ export function renderChart(
     if (event.shiftKey && Object.hasOwn(keys, event.key) && zoomed) {
       pan(start + keys[event.key]);
     } else if (event.key === "+" || event.key === "=") zoom(0.7, 0.5);
-    else if (event.key === "-" || event.key === "?") zoom(1.45, 0.5);
+    else if (event.key === "-") zoom(1.45, 0.5);
     else if (Object.hasOwn(keys, event.key)) {
       show(Math.min(dates.length - 1, Math.max(0, index + keys[event.key])));
     } else if (event.key === "Home") show(0);

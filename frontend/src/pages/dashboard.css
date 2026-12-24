@@ -504,10 +504,11 @@
 /* Retail price chart shares the market chart's axes, interactions and material.
    The outer dashboard card owns the surface so the chart does not add a second
    border or blur underneath its header. */
-#dashboard .price-pulse {
+#dashboard .card.price-pulse {
   margin-top: var(--gap);
   min-width: 0;
   padding: 1rem;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
 }
 #dashboard .price-pulse .pp-head {
   display: flex;
@@ -540,4 +541,14 @@
 }
 #dashboard .price-pulse #dashPrice.desk-chart::before {
   display: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #dashboard .card.price-pulse {
+    background: var(--surface);
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  #dashboard .card.price-pulse {
+    background: var(--surface);
+  }
 }

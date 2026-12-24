@@ -273,6 +273,7 @@ function renderBoard(series: Series[], data: History, money: Intl.NumberFormat) 
 }
 
 function renderPlot(data = snapshots.get(source.value)?.data) {
+  if (!data?.series.length && source.value === "da") data = retailHistory();
   if (!data?.series.length) return;
   const series = selectedSeries(data);
   if (!series.length) return;
