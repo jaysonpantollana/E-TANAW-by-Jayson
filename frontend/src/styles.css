@@ -480,9 +480,78 @@ figure {
 }
 .farm {
   width: 100%;
-  height: auto;
+  aspect-ratio: 3 / 2;
   display: block;
+  position: relative;
   filter: drop-shadow(0 20px 14px #00000024);
+}
+.farm > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.farm.model-unavailable {
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 1.4rem;
+  background: radial-gradient(circle at 50% 40%, #243c27, #101b13 70%);
+}
+.farm.model-unavailable::after {
+  content: "3D farm preview unavailable";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  color: var(--muted);
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+.farm-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 45%, #253623 0%, #0a100d 62%, #080b09 100%);
+  transition: opacity 1.4s ease;
+}
+.farm-intro-copy {
+  position: absolute;
+  top: clamp(1.4rem, 5vh, 3.5rem);
+  text-align: center;
+  color: #e9f3e8;
+  letter-spacing: -0.035em;
+  font-size: clamp(1.6rem, 4vw, 3rem);
+  font-weight: 650;
+}
+.farm-intro-copy small {
+  display: block;
+  color: #9cb39e;
+  font-size: 0.8rem;
+  font-weight: 450;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.farm-intro-skip {
+  position: absolute;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  right: max(1.5rem, env(safe-area-inset-right));
+  color: #dce8dc;
+  padding: 0.65rem 1rem;
+  border: 1px solid #ffffff30;
+  border-radius: 999px;
+  background: #101a14;
+  z-index: 1002;
+}
+.farm-intro.morphing {
+  opacity: 0;
+  pointer-events: none;
+}
+.farm-intro-canvas {
+  position: fixed;
+  z-index: 1001;
+  pointer-events: none;
+  transform-origin: top left;
 }
 .reading {
   position: absolute;
@@ -503,6 +572,18 @@ figure {
   backdrop-filter: blur(18px) saturate(150%);
   border-radius: 1.12em;
   white-space: nowrap;
+  opacity: 0;
+  transform: translateY(0.85rem) scale(0.92);
+  pointer-events: none;
+  transition:
+    opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reading-delay, 0ms);
+}
+figure.readings-live .reading {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
 }
 .reading strong {
   color: var(--ink);
@@ -556,6 +637,7 @@ figure {
 .water {
   left: 3%;
   top: -7%;
+  --reading-delay: 90ms;
   --anchor: 56%;
   --lead: 7em;
   --signal: #207dd1;
@@ -564,6 +646,7 @@ figure {
 .grade {
   right: 9%;
   top: -11%;
+  --reading-delay: 180ms;
   --anchor: 25%;
   --lead: 8em;
   --signal: #16844e;
@@ -572,6 +655,7 @@ figure {
 .harvest {
   right: 13%;
   bottom: 6%;
+  --reading-delay: 270ms;
   --anchor: 36%;
   --lead: 6em;
   --signal: #c37600;
@@ -584,6 +668,14 @@ figure {
 .harvest::after {
   top: auto;
   bottom: calc(100% + var(--lead) - 0.35em);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reading {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    pointer-events: auto;
+  }
 }
 .explore-band {
   position: relative;

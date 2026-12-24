@@ -35,6 +35,7 @@ import {
 } from "lucide";
 import { $, $$ } from "./dom";
 import { mountRibbons } from "./ribbons";
+import { mountHeroFarm } from "./heroFarm";
 import "./app";
 
 createIcons({
@@ -173,3 +174,5 @@ document
     "afterbegin",
     `<svg class="contours" aria-hidden="true" viewBox="-520 -340 1000 680" fill="none" stroke="currentColor">${curves.join("")}</svg>`,
   );
+
+mountHeroFarm();

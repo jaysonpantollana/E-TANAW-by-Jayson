@@ -441,7 +441,21 @@ function isRed(color: string) {
   return r > 120 && r > g + 50 && r > b + 50;
 }
 
-test("hero illustration fills 50% of desktop content width and example readings stay clear across viewport sizes and system appearances", async ({
+test("farm intro transitions the live model into the homepage and plays once per tab", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".farm-intro")).toBeVisible();
+  await expect(page.locator("#heroFarm.model-ready canvas")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".farm-intro")).toHaveCount(0);
+  await expect(page.locator(".hero .farm img")).toHaveCount(0);
+  await expect(page.locator("figure.readings-live .reading")).toHaveCount(3);
+  await page.reload();
+  await expect(page.locator("#heroFarm.model-ready canvas")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".farm-intro")).toHaveCount(0);
+});
+
+test("hero model fills 50% of desktop content width and example readings stay clear across viewport sizes and system appearances", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -451,6 +465,7 @@ test("hero illustration fills 50% of desktop content width and example readings 
     [1440, 900, "dark"],
     [390, 844, "light"],
     [320, 568, "dark"],
+    [415, 415, "dark"],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ colorScheme });
