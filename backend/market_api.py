@@ -55,8 +55,8 @@ def _read(path):
         entry = json.loads(path.read_text(encoding="utf-8"))
         if (
             isinstance(entry, dict)
-            and isinstance(entry.get("checked"), (int, float))
-            and math.isfinite(entry["checked"])
+            and type(entry.get("checked")) in (int, float)
+            and 0 <= entry["checked"] <= time.time()
             and isinstance(entry.get("stale"), bool)
             and "data" in entry
         ):
@@ -251,12 +251,17 @@ def pineapple_price(response: Response) -> dict:
         response.headers["X-Data-Stale"] = "true"
         response.headers["X-Refresh-After"] = error.headers["Retry-After"]
         response.headers["Cache-Control"] = "no-store"
+    else:
+        rows = _rows()
     # Use the nearest prior observation, even when the server was offline for days.
-    rows = sorted(_rows().values(), key=lambda r: r["date"], reverse=True)
+    ordered = sorted(rows.values(), key=lambda r: r["date"], reverse=True)
     for quote in data["prices"]:
-        for row in rows:
+        previous = quote.get("previous")
+        previous_date = previous.get("date") if isinstance(previous, dict) else None
+        for row in ordered:
             if (
                 row["date"] < data["lastUpdated"]
+                and (not isinstance(previous_date, str) or row["date"] >= previous_date)
                 and row["region"] == quote["region"]
                 and row["variety"] == quote.get("variety")
             ):

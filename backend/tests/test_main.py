@@ -8,6 +8,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from backend import main
+from backend.terrain_engine import _height, _mosaic, build_twin
 
 
 class AdminGuard(TestCase):
@@ -29,6 +30,12 @@ class AdminGuard(TestCase):
 
     def test_delete_unknown_field_is_404(self):
         self.assertEqual(404, self.client.delete("/api/fields/aaaaaaaa").status_code)
+
+    def test_delete_rejects_active_build(self):
+        d = self._field()
+        with patch.dict(main.JOBS, {"aaaaaaaa": {"status": "running"}}, clear=True):
+            self.assertEqual(409, self.client.delete("/api/fields/aaaaaaaa").status_code)
+        self.assertTrue(d.exists())
 
     def test_delete_loopback_allowed_without_token(self):
         d = self._field()
@@ -53,6 +60,13 @@ class AdminGuard(TestCase):
         self.assertEqual(200, r.status_code)
         self.assertEqual("aaaaaaaa", r.json()[0]["id"])
 
+    def test_fields_skips_invalid_metadata(self):
+        self._field()
+        for fid, content in [("bbbbbbbb", "[]"), ("cccccccc", '{"created": "unknown"}'), ("dddddddd", "invalid")]:
+            d = self._field(fid)
+            (d / "meta.json").write_text(content)
+        self.assertEqual(["aaaaaaaa"], [m["id"] for m in self.client.get("/api/fields").json()])
+
 
 class RequestValidation(TestCase):
     def setUp(self):
@@ -75,6 +89,30 @@ class RequestValidation(TestCase):
                 "/api/twin", json={"lat": 0, "lon": 0, "radius": 5}
             ).status_code,
         )
+
+    def test_twin_rejects_unbounded_tile_download(self):
+        with patch("backend.terrain_engine._dem") as dem:
+            for lat, lon in [(90, 0), (0, 180), (-90, 0)]:
+                with self.assertRaises(ValueError):
+                    build_twin(lat, lon, 100, "unused.glb")
+            dem.assert_not_called()
+
+    def test_mosaic_reduces_zoom_for_large_tile_ranges(self):
+        with (
+            patch("backend.terrain_engine.requests.Session") as session,
+            patch("backend.terrain_engine.Image.new"),
+            patch("backend.terrain_engine.Image.open"),
+        ):
+            session.return_value.get.return_value.content = b""
+            _mosaic(84.96, 0, 84.99, 0.3, 16, "https://example/{z}/{x}/{y}")
+            calls = session.return_value.get.call_args_list
+            self.assertLessEqual(len(calls), 256)
+            self.assertTrue(all("/16/" not in call.args[0] for call in calls))
+
+    def test_invalid_osm_heights_use_default(self):
+        for value in ("", "nan", "inf", "-1", "0"):
+            self.assertEqual(6, _height({"height": value}))
+        self.assertEqual(13, _height({"height": "13 m"}))
 
 
 class WeatherValidation(TestCase):
@@ -105,13 +143,14 @@ class NdviCache(TestCase):
         d = self.fields / "aaaaaaaa"
         d.mkdir()
         (d / "meta.json").write_text(json.dumps({"lat": 0, "lon": 0, "radius": 100}))
-        (d / "ndvi.json").write_text("{not json")
         fresh = {"grid": [1], "mean": 0.5}
-        with patch.object(main.fs, "ndvi", return_value=fresh):
-            r = self.client.get("/api/ndvi/aaaaaaaa")
-        self.assertEqual(200, r.status_code)
-        self.assertEqual(fresh, r.json())
-        self.assertEqual(fresh, json.loads((d / "ndvi.json").read_text()))
+        for corrupt in ("{not json", "[]", '{"grid": null}'):
+            (d / "ndvi.json").write_text(corrupt)
+            with patch.object(main.fs, "ndvi", return_value=fresh):
+                r = self.client.get("/api/ndvi/aaaaaaaa")
+            self.assertEqual(200, r.status_code)
+            self.assertEqual(fresh, r.json())
+            self.assertEqual(fresh, json.loads((d / "ndvi.json").read_text()))
 
 
 class JobBookkeeping(TestCase):

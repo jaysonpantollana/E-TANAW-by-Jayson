@@ -1,23 +1,6 @@
-# Web Framework & Async Network
-fastapi
-uvicorn
-requests
-httpx
-defusedxml>=0.7.1,<1
-filelock>=3.16,<4
-pypdf>=7.2,<8
-
-# Computer Vision, AI & Image Processing
-opencv-contrib-python
-pillow
-numpy
-
-# 3D Mesh Geometry, Spatial Math & Raycasting
-trimesh
+# Runtime plus optional geometry and satellite processing.
+-r requirements-web.txt
 scipy
-
-# GIS, Geospatial & Photo Metadata
-shapely
 pyproj
 rasterio
 pystac-client

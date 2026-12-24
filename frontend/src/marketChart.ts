@@ -69,8 +69,8 @@ export function renderChart(
   target = $("deskChart"),
 ) {
   const state = chartState(target);
-  const render = () => renderChart(fullSeries, money, monthly, label, target);
   const fullSeries = series;
+  const render = () => renderChart(fullSeries, money, monthly, label, target);
   const allDates = [...new Set(series.flatMap((s) => s.points.map((p) => p.date)))].sort();
   if (!allDates.length) return;
   const seriesKey = series.map(seriesName).join("|");
@@ -174,16 +174,15 @@ export function renderChart(
   const gridV = axisXs.map((px) => `<line x1="${px}" x2="${px}" y1="${T}" y2="${H - B}"/>`).join("");
   // The pinned price tag owns the right scale at its own height, so the tick
   // label it would cover is dropped rather than printed underneath it.
-  const lastPoint = latestActive;
-  const lastPrev = lastPoint && fullActive.points[fullActive.points.indexOf(lastPoint) - 1];
-  const lastDir = !lastPrev || lastPoint!.price >= lastPrev.price ? "up" : "down";
-  const lastY = lastPoint ? y(lastPoint.price) : 0;
+  const lastPrev = latestActive && fullActive.points[fullActive.points.indexOf(latestActive) - 1];
+  const lastDir = !lastPrev || latestActive!.price >= lastPrev.price ? "up" : "down";
+  const lastY = latestActive ? y(latestActive.price) : 0;
   const tagY = Math.min(H - B - 9, Math.max(T + 9, lastY));
   const grid = ticks
     .map((v, i) => {
       const gy = y(v);
       const label =
-        lastPoint && Math.abs(gy - tagY) < 11
+        latestActive && Math.abs(gy - tagY) < 11
           ? ""
           : `<text x="${W - R + 8}" y="${gy}" text-anchor="start" dominant-baseline="middle">${tickLabels[i]}</text>`;
       return `<line x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/>${label}`;
@@ -272,11 +271,12 @@ export function renderChart(
 
   // A price tag pinned to the current print on the right scale, kept inside
   // the plot and away from the tick label at its own height.
-  const lastLine = lastPoint ? `<line class="desk-lastline" x1="${L}" x2="${W - R}" y1="${lastY}" y2="${lastY}"/>` : "";
-  const lastTag = lastPoint ? `<g class="desk-last ${lastDir}"><rect x="${W - R + 4}" y="${tagY - 9}" width="${R - 8}" height="18" rx="9"/><text x="${W - R + 8}" y="${tagY}" dominant-baseline="middle">${escapeHtml(tagLabel)}</text></g>` : "";
+  const lastLine = latestActive ? `<line class="desk-lastline" x1="${L}" x2="${W - R}" y1="${lastY}" y2="${lastY}"/>` : "";
+  const lastTag = latestActive ? `<g class="desk-last ${lastDir}"><rect x="${W - R + 4}" y="${tagY - 9}" width="${R - 8}" height="18" rx="9"/><text x="${W - R + 8}" y="${tagY}" dominant-baseline="middle">${escapeHtml(tagLabel)}</text></g>` : "";
 
-  const hadFocus = document.activeElement === target.querySelector("svg");
-  const previousDate = hadFocus ? target.querySelector("svg")?.dataset.date : null;
+  const previousPlot = target.querySelector<SVGSVGElement>(".desk-plot");
+  const hadFocus = document.activeElement === previousPlot;
+  const previousDate = previousPlot?.dataset.date;
   const readoutId = target.id === "deskChart" ? "deskReadout" : `${target.id}-readout`;
   const clipId = `${target.id}-plot-clip`;
   target.innerHTML = `${ohlc}<div class="desk-zoom" role="group" aria-label="Chart zoom"><button type="button" data-zoom="out" aria-label="Zoom out" ${count === fullDates.length ? "disabled" : ""}>&minus;</button><button type="button" data-zoom="in" aria-label="Zoom in" ${count <= 2 ? "disabled" : ""}>+</button><button type="button" data-zoom="reset" ${count === fullDates.length ? "disabled" : ""}>Reset zoom</button></div><svg class="desk-plot" viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(label)}. Use arrow keys to read each report. Scroll to zoom. Drag to pan when zoomed. Use Shift with arrow keys to pan." tabindex="0">
@@ -309,13 +309,7 @@ export function renderChart(
       delete svg.dataset.date;
       return;
     }
-    if (index === next && !tip.hidden) {
-      // Still sync the highlight: repeated shows of the same index must
-      // not leave a stale candle highlighted.
-      svg.querySelectorAll(".desk-candle.is-hovered").forEach((el) => el.classList.remove("is-hovered"));
-      svg.querySelector(`.desk-candle[data-date="${dates[next]}"]`)?.classList.add("is-hovered");
-      return;
-    }
+    if (index === next && !tip.hidden) return;
     index = next;
     const date = dates[index];
     svg.dataset.date = date;
@@ -330,7 +324,7 @@ export function renderChart(
     cursor.querySelector(".desk-dots")!.innerHTML = rows
       .filter(({ idx, point }) => (!candleData.length || idx === activeSeries) && point!.price >= lo && point!.price <= hi)
       .map(
-        ({ s, i, point }) =>
+        ({ i, point }) =>
           `<circle cx="${px}" cy="${y(point!.price)}" r="4" style="fill:var(--s${(i % 4) + 1})"/>`,
       )
       .join("");

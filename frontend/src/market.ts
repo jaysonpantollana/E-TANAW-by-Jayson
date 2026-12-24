@@ -39,17 +39,19 @@ function renderMarketInputs() {
       (bt.onclick = () => {
         CFG.mk.price = [...PRESETS[Number(bt.dataset.pre)]];
         saveCfg();
-        renderMarketInputs();
+        $$<HTMLInputElement>('#mkIn [data-k^="price."]').forEach((input, i) => {
+          input.defaultValue = input.value = String(CFG.mk.price[i]);
+          input.removeAttribute("aria-invalid");
+        });
         renderMarketOut();
-        document
-          .querySelector<HTMLButtonElement>('[data-pre="' + bt.dataset.pre + '"]')
-          ?.focus({ preventScroll: true });
       }),
   );
   $("mkReset").onclick = () => {
+    const expanded = $$<HTMLDetailsElement>("#mkIn details").map((details) => details.open);
     CFG.mk = structuredClone(DEF.mk);
     saveCfg();
     renderMarketInputs();
+    $$<HTMLDetailsElement>("#mkIn details").forEach((details, i) => (details.open = expanded[i]));
     renderMarketOut();
     $("mkReset").focus({ preventScroll: true });
   };
@@ -82,15 +84,14 @@ function renderMarketOut() {
     m = CFG.mk,
     cyc = Math.round(b.cycle),
     ann = (e.roi * 12) / b.cycle,
-    bePrice = b.fixed / Math.max(1, b.totalKg) + b.varKg,
-    avgP = e.rev / Math.max(1, b.totalKg);
+    bePrice = b.totalKg ? `${peso(b.fixed / b.totalKg + b.varKg)}/kg` : "No sellable yield",
+    avgP = b.totalKg ? e.rev / b.totalKg : 0;
   const tc = (s: boolean) =>
       `background:color-mix(in srgb, var(--${s ? "accent" : "danger"}) ${s ? 16 : 14}%, var(--surface))`,
     ranks = S.places
       .map((p, i) => ({ p, i, net: avgP - (p.km * 1.3 * m.rate) / 1000 }))
       .sort((a, c) => c.net - a.net);
   const costRows = Object.entries(b.lines).concat([["Harvest, packing & haul", b.varKg * b.totalKg]]),
-    costTot = costRows.reduce((a, [, v]) => a + v, 0),
     COL = ["#0b4a43", "#3f9a4a", "#a8d94f", "#ffc531", "#ff8a3d", "#ff6b4a", "#5fa8c4", "#8c6bb1", "#999"];
   const grid = [-20, -10, 0, 10, 20]
     .map(
@@ -112,14 +113,11 @@ function renderMarketOut() {
     L = b.lines;
   flow[0] -= (L["Land preparation"] || 0) + (L["Planting material (suckers)"] || 0);
   for (let i = 1; i <= fm; i++) flow[i] -= (L["Fertilizer"] || 0) / fm;
-  flow[Math.min(M, fm)] -= L["Forcing & growth regulators"] || 0;
-  for (let i = 0; i <= M; i++)
-    flow[i] -=
-      ((L["Pest & weed control"] || 0) +
-        (L["Labor (cultural)"] || 0) +
-        (L["Irrigation / water"] || 0) +
-        (L["Overhead & financing"] || 0)) /
-      (M + 1);
+  flow[fm] -= L["Forcing & growth regulators"] || 0;
+  const monthlyCost =
+    (L["Pest & weed control"] + L["Labor (cultural)"] + L["Irrigation / water"] + L["Overhead & financing"]) /
+    (M + 1);
+  for (let i = 0; i <= M; i++) flow[i] -= monthlyCost;
   flow[M] += e.rev - b.varKg * b.totalKg;
   let cum = 0;
   const cumul = flow.map((v) => (cum += v)),
@@ -170,7 +168,7 @@ function renderMarketOut() {
     <div class="card"><h3>Where the money goes</h3>${stackRow(
       costRows.map(([, v]) => v),
       COL,
-    )}<table>${costRows.map(([k, v], i) => `<tr><td><span class="cl" style="background:${COL[i % 9]}"></span>${k}</td><td class="n">${peso(v)}</td><td class="n">${fmt((v / (costTot || 1)) * 100)}%</td></tr>`).join("")}</table><p class="note2">Break-even farm-gate price: <b>${peso(bePrice)}/kg</b> · current average realised price: <b>${peso(avgP)}/kg</b></p></div>
+    )}<table>${costRows.map(([k, v], i) => `<tr><td><span class="cl" style="background:${COL[i % 9]}"></span>${k}</td><td class="n">${peso(v)}</td><td class="n">${fmt((v / (e.cost || 1)) * 100)}%</td></tr>`).join("")}</table><p class="note2">Break-even farm-gate price: <b>${bePrice}</b> · current average realised price: <b>${peso(avgP)}/kg</b></p></div>
     <div class="card"><h3>Cash flow over the crop cycle <small>${be > 0 ? "break-even in month " + be : "no break-even inside the cycle"}</small></h3><svg viewBox="0 0 300 115" style="width:100%"><line x1="10" x2="290" y1="${Y(0)}" y2="${Y(0)}" stroke="${cssVar("--line", "#e4e4df")}" stroke-dasharray="3"/><polyline fill="none" stroke="${cssVar("--accent", "#1f6b3a")}" stroke-width="2.5" points="${cumul.map((v, i) => `${X(i)},${Y(v)}`).join(" ")}"/><text x="10" y="112" font-size="8" fill="${cssVar("--muted", "#5f5f5a")}">month 0</text><text x="250" y="112" font-size="8" fill="${cssVar("--muted", "#5f5f5a")}">month ${M}</text></svg></div>
     <div class="card"><h3>ROI sensitivity <small>price change (rows) × yield change (columns)</small></h3><table class="sens"><tr><th></th>${[-20, -10, 0, 10, 20].map((y) => `<th>${y > 0 ? "+" : ""}${y}% yield</th>`).join("")}</tr>${grid}</table></div>
     <div class="card"><h3>Where to sell <small>nearby buyers from OpenStreetMap · road distance ≈ 1.3 × straight line</small></h3>

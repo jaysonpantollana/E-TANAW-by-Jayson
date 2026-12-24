@@ -50,9 +50,16 @@ def _tile(lat, lon, z):
 
 
 def _mosaic(s, w, n, e, z, url):
-    fx0, fy0 = _tile(n, w, z)
-    fx1, fy1 = _tile(s, e, z)
-    x0, y0, x1, y1 = int(fx0), int(fy0), int(fx1), int(fy1)
+    while True:
+        fx0, fy0 = _tile(n, w, z)
+        fx1, fy1 = _tile(s, e, z)
+        x0, y0 = max(0, int(fx0)), max(0, int(fy0))
+        x1 = min(2**z - 1, math.ceil(fx1) - 1)
+        y1 = min(2**z - 1, math.ceil(fy1) - 1)
+        # Limit memory and tile requests for fields near the Mercator poles.
+        if (x1 - x0 + 1) * (y1 - y0 + 1) <= 256:
+            break
+        z -= 1
     sess = requests.Session()
     sess.headers.update(UA)
 
@@ -64,7 +71,7 @@ def _mosaic(s, w, n, e, z, url):
 
     coords = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)]
     canvas = Image.new("RGB", ((x1 - x0 + 1) * 256, (y1 - y0 + 1) * 256))
-    with ThreadPoolExecutor(8) as ex:
+    with sess, ThreadPoolExecutor(8) as ex:
         for (x, y), im in ex.map(get, coords):
             canvas.paste(im, ((x - x0) * 256, (y - y0) * 256))
     box = (
@@ -100,10 +107,14 @@ def _overpass(query):
 def _height(tags):
     try:
         if "height" in tags:
-            return float(str(tags["height"]).split()[0])
-        if "building:levels" in tags:
-            return float(tags["building:levels"]) * 3.2 + 1
-    except ValueError:
+            height = float(str(tags["height"]).split()[0])
+        elif "building:levels" in tags:
+            height = float(tags["building:levels"]) * 3.2 + 1
+        else:
+            return 6.0
+        if math.isfinite(height) and height > 0:
+            return height
+    except (ValueError, TypeError, IndexError):
         pass
     return 6.0
 
@@ -150,6 +161,8 @@ def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
     kx = M_LAT * math.cos(math.radians(lat))
     dlon = radius_m / kx
     s, n, w, e = lat - dlat, lat + dlat, lon - dlon, lon + dlon
+    if not (-85.05112878 <= s <= n <= 85.05112878 and -180 <= w <= e <= 180):
+        raise ValueError("Field extends beyond supported map tile bounds")
     loc = lambda la, lo: (
         (lo - lon) * kx,
         (la - lat) * M_LAT,
@@ -183,8 +196,7 @@ def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
         process=False,
         visual=trimesh.visual.TextureVisuals(uv=uv, image=tex),
     )
-    height_at = _interp(xs, ys[::-1], dem[::-1])
-    ground = height_at
+    ground = _interp(xs, ys[::-1], dem[::-1])
 
     rot = trimesh.transformations.rotation_matrix(-math.pi / 2, [1, 0, 0])
     scene = trimesh.Scene()
@@ -230,11 +242,11 @@ def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
         )
 
     # ---- trees (mapped trees + scattered inside forest polygons) ----
-    random.seed(1)
+    rng = random.Random(1)
     for poly in areas:
         minx, miny, maxx, maxy = poly.bounds
         for _ in range(min(int(poly.area / 60), 800)):
-            p = Point(random.uniform(minx, maxx), random.uniform(miny, maxy))
+            p = Point(rng.uniform(minx, maxx), rng.uniform(miny, maxy))
             if poly.contains(p):
                 tree_pts.append((p.x, p.y))
     tree_pts = [p for p in tree_pts if abs(p[0]) < radius_m and abs(p[1]) < radius_m][
@@ -242,7 +254,7 @@ def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
     ]
     t_meshes = []
     for x, y in tree_pts:
-        h = random.uniform(6, 14)
+        h = rng.uniform(6, 14)
         z = ground(x, y)
         trunk = trimesh.creation.cylinder(radius=0.25, height=h * 0.4, sections=6)
         trunk.apply_translation([x, y, z + h * 0.2])
@@ -263,16 +275,17 @@ def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
     # ---- plantation (individual plants, rendered as instances in the viewer) ----
     n_plants, cz = 0, float(ground(0, 0))
     if plants_path:
-        X, Y, Z = make_plants(tex, radius_m, height_at)
-        json.dump(
-            {
-                "x": np.round(X, 2).tolist(),
-                "y": np.round(Y, 2).tolist(),
-                "z": np.round(Z, 2).tolist(),
-                "center_z": cz,
-            },
-            open(plants_path, "w"),
-        )
+        X, Y, Z = make_plants(tex, radius_m, ground)
+        with open(plants_path, "w") as f:
+            json.dump(
+                {
+                    "x": np.round(X, 2).tolist(),
+                    "y": np.round(Y, 2).tolist(),
+                    "z": np.round(Z, 2).tolist(),
+                    "center_z": cz,
+                },
+                f,
+            )
         n_plants = len(X)
 
     P(0.93, "Exporting 3D model")

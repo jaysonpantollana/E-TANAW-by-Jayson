@@ -26,6 +26,11 @@ def _get(url, params, ttl=6 * 3600):
     return j
 
 
+def _daily_rows(response):
+    daily = response["daily"]
+    return zip(daily["time"], daily["temperature_2m_mean"], daily["precipitation_sum"])
+
+
 def weather_series(lat, lon, start_iso, horizon=720):
     """Daily mean temp + rain from planting: observed (ERA5) -> recent/forecast -> climatology (3-year average)."""
     today = dt.date.today()
@@ -41,19 +46,11 @@ def weather_series(lat, lon, start_iso, horizon=720):
             OM_ARCHIVE,
             {**p, "start_date": start.isoformat(), "end_date": arch_end.isoformat()},
         )
-        for d, t, r in zip(
-            j["daily"]["time"],
-            j["daily"]["temperature_2m_mean"],
-            j["daily"]["precipitation_sum"],
-        ):
+        for d, t, r in _daily_rows(j):
             if t is not None:
                 days[d] = (t, r or 0.0, "obs")
     j = _get(OM_FORECAST, {**p, "past_days": 14, "forecast_days": 16})
-    for d, t, r in zip(
-        j["daily"]["time"],
-        j["daily"]["temperature_2m_mean"],
-        j["daily"]["precipitation_sum"],
-    ):
+    for d, t, r in _daily_rows(j):
         dd = dt.date.fromisoformat(d)
         if t is not None and start <= dd <= end and d not in days:
             days[d] = (t, r or 0.0, "obs" if dd <= today else "forecast")
@@ -64,11 +61,7 @@ def weather_series(lat, lon, start_iso, horizon=720):
         ttl=24 * 3600,
     )
     clim: dict = {}
-    for d, t, r in zip(
-        j["daily"]["time"],
-        j["daily"]["temperature_2m_mean"],
-        j["daily"]["precipitation_sum"],
-    ):
+    for d, t, r in _daily_rows(j):
         if t is not None:
             clim.setdefault(d[5:], []).append((t, r or 0.0))
     out, d = [], start
@@ -124,7 +117,7 @@ def nearby_places(lat, lon):
             if e["type"] == "node"
             else (e.get("center", {}).get("lat"), e.get("center", {}).get("lon"))
         )
-        if not name or la is None or name in seen:
+        if not name or la is None or lo is None or name in seen:
             continue
         seen.add(name)
         kind = (

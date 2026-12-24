@@ -1,5 +1,5 @@
 from datetime import date
-import json, os, re, shutil, tempfile, threading, time, uuid
+import json, math, os, re, shutil, tempfile, threading, time, uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +34,7 @@ if STORAGE.resolve() != (ROOT / "storage").resolve() and _SEEDED.is_dir():
             except OSError:
                 pass
 JOBS: dict = {}
+JOBS_LOCK = threading.Lock()
 MAX_JOBS = max(1, int(os.getenv("PINETWIN_MAX_JOBS", "2")))
 ADMIN_TOKEN = os.getenv("PINETWIN_ADMIN_TOKEN", "")
 JOB_TTL = 3600
@@ -50,8 +51,11 @@ class Req(BaseModel):
 
 def _atomic_write(path: Path, text: str):
     tmp = path.with_name(path.name + f".{uuid.uuid4().hex[:6]}.tmp")
-    tmp.write_text(text)
-    tmp.replace(path)
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def _require_admin(request: Request):
@@ -108,20 +112,28 @@ def run_job(jid: str, r: Req):
 
 @app.post("/api/twin")
 def start(r: Req):
-    _prune_jobs()
-    if sum(1 for j in JOBS.values() if j.get("status") == "running") >= MAX_JOBS:
-        raise HTTPException(429, "Too many builds in progress; try again shortly")
-    jid = uuid.uuid4().hex[:8]
-    JOBS[jid] = {"status": "running", "progress": 0.0, "message": "Starting"}
-    threading.Thread(target=run_job, args=(jid, r), daemon=True).start()
+    with JOBS_LOCK:
+        _prune_jobs()
+        if sum(1 for j in JOBS.values() if j.get("status") == "running") >= MAX_JOBS:
+            raise HTTPException(429, "Too many builds in progress; try again shortly")
+        jid = uuid.uuid4().hex[:8]
+        while jid in JOBS or (FIELDS / jid).exists():
+            jid = uuid.uuid4().hex[:8]
+        JOBS[jid] = {"status": "running", "progress": 0.0, "message": "Starting"}
+        try:
+            threading.Thread(target=run_job, args=(jid, r), daemon=True).start()
+        except RuntimeError:
+            JOBS.pop(jid)
+            raise
     return {"job": jid}
 
 
 @app.get("/api/twin/{jid}")
 def status(jid: str):
-    if jid not in JOBS:
+    job = JOBS.get(jid)
+    if job is None:
         raise HTTPException(404, "Unknown job")
-    return JOBS[jid]
+    return job.copy()
 
 
 @app.get("/api/fields")
@@ -129,8 +141,12 @@ def fields():
     out = []
     for f in FIELDS.glob("*/meta.json"):
         try:
-            out.append(json.loads(f.read_text()))
-        except Exception:
+            meta = json.loads(f.read_text(encoding="utf-8"))
+            if isinstance(meta, dict):
+                created = meta.get("created", 0)
+                if isinstance(created, (int, float)) and math.isfinite(created):
+                    out.append(meta)
+        except (OSError, ValueError, OverflowError):
             pass
     return sorted(out, key=lambda m: m.get("created", 0), reverse=True)
 
@@ -141,13 +157,16 @@ def delete(fid: str, request: Request):
     if not re.fullmatch(r"[a-f0-9]{8}", fid):
         raise HTTPException(400, "Bad id")
     d = FIELDS / fid
-    if not d.is_dir():
-        raise HTTPException(404, "Unknown field")
-    try:
-        shutil.rmtree(d)
-    except OSError as ex:
-        raise HTTPException(500, f"Could not delete field: {ex}")
-    JOBS.pop(fid, None)
+    with JOBS_LOCK:
+        if JOBS.get(fid, {}).get("status") == "running":
+            raise HTTPException(409, "Field build in progress")
+        if not d.is_dir():
+            raise HTTPException(404, "Unknown field")
+        try:
+            shutil.rmtree(d)
+        except OSError as ex:
+            raise HTTPException(500, f"Could not delete field: {ex}")
+        JOBS.pop(fid, None)
     return {"ok": True}
 
 
@@ -189,13 +208,15 @@ def ndvi(fid: str):
     if not mp.exists():
         raise HTTPException(404, "Unknown field")
     cp = d / "ndvi.json"
-    if cp.exists() and time.time() - cp.stat().st_mtime < 86400:
-        try:
-            return json.loads(cp.read_text())
-        except (OSError, ValueError):
-            cp.unlink(missing_ok=True)
-    m = json.loads(mp.read_text())
     try:
+        if time.time() - cp.stat().st_mtime < 86400:
+            cached = json.loads(cp.read_text(encoding="utf-8"))
+            if isinstance(cached, dict) and cached.get("grid"):
+                return cached
+    except (OSError, ValueError):
+        pass
+    try:
+        m = json.loads(mp.read_text(encoding="utf-8"))
         out = fs.ndvi(m["lat"], m["lon"], m["radius"])
     except Exception as ex:
         raise _bad(ex)

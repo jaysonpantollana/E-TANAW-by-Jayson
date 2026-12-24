@@ -11,7 +11,6 @@ import "./pages/fields.css";
 import {
   createIcons,
   ArrowDown,
-  ArrowRight,
   ArrowUpRight,
   Bell,
   Box,
@@ -27,12 +26,10 @@ import {
   Maximize,
   Menu,
   Minus,
-  Moon,
   Plus,
   Printer,
   RefreshCw,
   Settings2,
-  Sun,
   TrendingUp,
   X,
 } from "lucide";
@@ -43,7 +40,6 @@ import "./app";
 createIcons({
   icons: {
     ArrowDown,
-    ArrowRight,
     ArrowUpRight,
     Bell,
     Box,
@@ -59,12 +55,10 @@ createIcons({
     Maximize,
     Menu,
     Minus,
-    Moon,
     Plus,
     Printer,
     RefreshCw,
     Settings2,
-    Sun,
     TrendingUp,
     X,
   },
@@ -166,7 +160,7 @@ $("new").onclick = () => {
 
 // Ribbon backdrop behind the workspace pages (everything except Home).
 // Slower than the reference scene so the backdrop drifts instead of flowing.
-mountRibbons({ speed: 0.3 });
+mountRibbons();
 
 // Contours echo the elevation layer under the example field.
 const curves = Array.from({ length: 33 }, (_, i) => {

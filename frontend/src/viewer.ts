@@ -112,7 +112,6 @@ export function clearTwin() {
 }
 
 export async function loadTwin(url: string, plantsUrl: string, radius: number): Promise<PlantData> {
-  clearTwin();
   const response = await fetch(plantsUrl + "?t=" + Date.now(), { cache: "no-store" });
   if (!response.ok) throw new Error(`Plant data unavailable (HTTP ${response.status})`);
   const d: { x: number[]; y: number[]; z: number[]; center_z: number } = await response.json();
@@ -444,7 +443,6 @@ async function createViewer() {
   let current: T.Group | null = null;
   let batches: { leaves: Plants; fruit: Plants; crown: Plants } | null = null;
   let vinfo: { c: T.Vector3; d: number; top: number; cz: number } | null = null;
-  let sel: number[] = [];
   const tmp = new THREE.Object3D(),
     col = new THREE.Color();
   const GREEN = new THREE.Color(0x7a9a35),
@@ -458,7 +456,6 @@ async function createViewer() {
       mesh.dispose();
     }
     batches = null;
-    sel = [];
   }
   function disposeTerrain(terrain: T.Group) {
     scene.remove(terrain);
@@ -486,9 +483,7 @@ async function createViewer() {
     if (!current || !field) return;
     const vdata = field.data;
     sun.castShadow = stride <= 2;
-    sel = [];
-    for (let i = 0; i < vdata.x.length; i += stride) sel.push(i);
-    const n = sel.length;
+    const n = Math.ceil(vdata.x.length / stride);
     const leaves = new THREE.InstancedMesh(
       PG,
       new THREE.MeshStandardMaterial({ map: LEAFTEX, side: THREE.DoubleSide, roughness: 0.62, metalness: 0 }),
@@ -524,13 +519,14 @@ async function createViewer() {
     if (!batches || !field) return;
     const { leaves } = batches,
       vdata = field.data;
-    sel.forEach((i, j) => {
+    for (let j = 0; j < leaves.count; j++) {
+      const i = j * stride;
       const h = vdata.h[i];
       colorMode === "health"
         ? col.setHSL(h * 0.33, 0.85, 0.62)
         : col.setHSL(h < 0.55 ? 0.14 : 0.25, 0.2 + 0.2 * h, 0.86 + 0.14 * rnd(i, 3));
       leaves.setColorAt(j, col);
-    });
+    }
     leaves.instanceColor!.needsUpdate = true;
   }
 
@@ -541,7 +537,8 @@ async function createViewer() {
     const g = growthFn(d),
       comp = 1 + 0.15 * (stride - 1),
       cm = colorMode === "class";
-    sel.forEach((i, j) => {
+    for (let j = 0; j < leaves.count; j++) {
+      const i = j * stride;
       const h = vdata.h[i];
       tmp.position.set(vdata.x[i], vdata.z[i], -vdata.y[i]);
       tmp.rotation.set((rnd(i, 8) - 0.5) * 0.2, rnd(i, 1) * 6.283, (rnd(i, 9) - 0.5) * 0.2);
@@ -558,7 +555,7 @@ async function createViewer() {
         ? col.set(CCOL[vdata.cls ? vdata.cls[i] : 0])
         : col.copy(GREEN).lerp(GOLD, Math.min(1, g.ripe * (0.8 + 0.4 * rnd(i, 5))));
       fruit.setColorAt(j, col);
-    });
+    }
     for (const m of [leaves, fruit, crown]) m.instanceMatrix.needsUpdate = true;
     fruit.instanceColor!.needsUpdate = true;
     leaves.boundingSphere = fruit.boundingSphere = null;
@@ -660,7 +657,7 @@ async function createViewer() {
     ray.setFromCamera(ptr, camera);
     const meshes = [batches.leaves, batches.fruit].filter((mesh) => mesh.visible);
     const hit = ray.intersectObjects(meshes)[0];
-    if (hit?.instanceId != null) pickCb(sel[hit.instanceId]);
+    if (hit?.instanceId != null) pickCb(hit.instanceId * stride);
   });
   return {
     active: () => !!current,

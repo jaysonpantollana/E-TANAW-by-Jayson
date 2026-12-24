@@ -1,10 +1,9 @@
 import { $, $$, escapeHtml } from "./dom";
 import { rollAll } from "./countUp";
 import { dateLabel, seriesName, renderChart, resetChartZoom, type Point, type Series } from "./marketChart";
-import { marketFeed } from "./marketFeed";
+import { marketFeed, currencyFormat, validDate, validAmount, validPoint, cleanHistory, type History } from "./marketFeed";
 import "./marketDesk.css";
 
-type History = { currency: string; unit: string; series: Series[] };
 type Quote = { region: string; variety: string | null; price: number; previous?: Point };
 type PriceReport = { prices: Quote[]; lastUpdated: string };
 type Provider = {
@@ -62,15 +61,6 @@ let range = 0;
 let lastWidth = 0;
 let monthly = false;
 
-function currencyFormat(currency: string) {
-  return new Intl.NumberFormat("en-PH", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  });
-}
-
 function providerLink(provider: Provider) {
   const name = escapeHtml(provider.label);
   return provider.url && /^https:\/\//i.test(provider.url)
@@ -123,20 +113,6 @@ const providers = marketFeed(
   () => {},
 ); // The DA endpoints remain available if provider metadata fails.
 
-function validDate(value: string) {
-  return (
-    /^\d{4}-\d\d-\d\d$/.test(value) &&
-    Number.isFinite(Date.parse(value)) &&
-    new Date(value).toISOString().slice(0, 10) === value
-  );
-}
-function validAmount(value: number) {
-  return Number.isFinite(value) && value > 0;
-}
-function validPoint(point: Point) {
-  return validDate(point.date) && validAmount(point.price);
-}
-
 const price = marketFeed(
   "/api/pineapple-price",
   (data, headers) => {
@@ -144,14 +120,20 @@ const price = marketFeed(
     if (
       !validDate(report.lastUpdated) ||
       !report.prices.length ||
-      report.prices.some((q) => !q.region || !validAmount(q.price))
+      report.prices.some((q) => !q || typeof q.region !== "string" || !q.region || !validAmount(q.price) || (q.variety !== null && typeof q.variety !== "string"))
     )
       throw new Error("Missing retail price");
-    retail = report;
+    retail = {
+      ...report,
+      prices: report.prices.map((q) => ({
+        ...q,
+        previous: q.previous && validPoint(q.previous) && q.previous.date < report.lastUpdated ? q.previous : undefined,
+      })),
+    };
     retailStale = headers.get("X-Data-Stale") === "true";
-    renderRetail();
     // Without an archive, the latest report still deserves a plot.
     if (source.value === "da" && !snapshots.get("da")?.data?.series.length) renderDesk();
+    else renderRetail();
   },
   () => {
     retailStale = true;
@@ -172,16 +154,8 @@ function loadHistory() {
       marketFeed(
         path,
         (data, headers) => {
-          const { series, unit, currency } = data as History;
-          if (!unit || !/^[A-Z]{3}$/.test(currency)) throw new Error("Missing price unit");
-          const cleaned = series
-            .map((s) => ({
-              ...s,
-              points: s.points.filter(validPoint).sort((a, b) => a.date.localeCompare(b.date)),
-            }))
-            .filter((s) => s.region && s.points.length);
           receive({
-            data: { series: cleaned, unit, currency },
+            data: cleanHistory(data),
             stale: headers.get("X-Data-Stale") === "true",
             loading: headers.get("X-History-Loading") === "true",
           });
@@ -301,14 +275,15 @@ function renderPlot(data = snapshots.get(source.value)?.data) {
 // can still show a trend while the history archive is unreachable.
 function retailHistory(): History | undefined {
   if (!retail) return undefined;
-  const series = retail.prices
-    .map((q) => {
-      const points: Point[] = q.previous && validPoint(q.previous) ? [{ ...q.previous }] : [];
-      points.push({ date: retail!.lastUpdated, price: q.price });
-      return { region: q.region, variety: q.variety, points };
-    })
-    .filter((s) => s.points.length);
-  return series.length ? { currency: "PHP", unit: "kg", series } : undefined;
+  const { lastUpdated, prices } = retail;
+  const series = prices.map(({ region, variety, previous, price }) => ({
+    region, variety,
+    points: [
+      ...(previous && validPoint(previous) ? [previous] : []),
+      { date: lastUpdated, price },
+    ],
+  }));
+  return { currency: "PHP", unit: "kg", series };
 }
 
 function renderDesk() {

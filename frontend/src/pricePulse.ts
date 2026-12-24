@@ -1,32 +1,15 @@
 import { $ } from "./dom";
-import { marketFeed } from "./marketFeed";
-import { renderChart, type Point, type Series } from "./marketChart";
-
-type History = { currency: string; unit: string; series: Series[] };
+import { marketFeed, currencyFormat, cleanHistory, type History } from "./marketFeed";
+import { renderChart } from "./marketChart";
 
 const target = $("dashPrice");
 let snapshot: History | undefined;
 let lastWidth = 0;
 
-function validPoint(point: Point) {
-  return (
-    /^\d{4}-\d\d-\d\d$/.test(point.date) &&
-    Number.isFinite(Date.parse(point.date)) &&
-    new Date(point.date).toISOString().slice(0, 10) === point.date &&
-    Number.isFinite(point.price) &&
-    point.price > 0
-  );
-}
-
 function render() {
   if (!snapshot || !target.clientWidth) return;
   const { series, currency, unit } = snapshot;
-  const money = new Intl.NumberFormat("en-PH", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  });
+  const money = currencyFormat(currency);
   lastWidth = target.clientWidth;
   renderChart(
     series.map((s, styleIndex) => ({ ...s, styleIndex })),
@@ -40,20 +23,9 @@ function render() {
 const history = marketFeed(
   "/api/pineapple-history?days=0",
   (raw) => {
-    const data = raw as History;
-    if (!data?.series?.length || !data.unit || !/^[A-Z]{3}$/.test(data.currency)) {
-      throw new Error("No price history");
-    }
-    const series = data.series
-      .map((s) => ({
-        ...s,
-        points: s.points
-          .filter(validPoint)
-          .sort((a, b) => a.date.localeCompare(b.date)),
-      }))
-      .filter((s) => s.region && s.points.length);
-    if (!series.length) throw new Error("No published prices");
-    snapshot = { ...data, series };
+    const data = cleanHistory(raw);
+    if (!data.series.length) throw new Error("No published prices");
+    snapshot = data;
     $("dashPriceSource").textContent = `retail · DA · ${data.currency}/${data.unit}`;
     render();
   },

@@ -14,7 +14,7 @@ npm.cmd run build
 .venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open [PineTwin](http://127.0.0.1:8000/). FastAPI serves the compiled files in `frontend/dist`, the API under `/api` and field data under `/storage`. Rebuild after changing frontend source. The full research and computer vision dependencies remain in `backend/requirements.txt`.
+Open [PineTwin](http://127.0.0.1:8000/). FastAPI serves the compiled files in `frontend/dist`, the API under `/api` and field data under `/storage`. Rebuild after changing frontend source. Optional geometry and satellite dependencies are in `backend/requirements.txt`.
 
 For hot reload, keep FastAPI running and run `npm.cmd run dev` in another terminal. Open the address Vite prints. Vite proxies the API and storage to port 8000. Set `PINETWIN_API` to an alternative backend URL if needed.
 
@@ -38,11 +38,11 @@ The price endpoint discovers the latest Daily Price Index PDF on the [DA price m
 
 The news endpoint returns up to six distinct [Google News RSS](https://news.google.com/rss/search?q=pineapple+Philippines+%28agriculture+OR+farming+OR+prices+OR+exports%29+when%3A30d&hl=en-PH&gl=PH&ceid=PH:en) results from a 30-day search in descending publication order. Each item has a title, HTTPS link, source and UTC ISO `pubDate`. The UI displays dates in Manila time. The feed's copyright notice limits use to personal, non-commercial feed reading. For public or commercial deployment, secure permission or use a licensed provider in `backend/market_sources.py`.
 
-The history endpoint powers the price line on Market & ROI. Every successful DA refresh appends its prints to `price-history.jsonl` in the market cache, one row per report date, region and variety, and the current report is always merged in. The response groups them into one series per region and variety with `date` and `price` points, so the chart starts with today's print and grows a real time series as DA publishes new daily reports. Pass `days=7`, `days=30`, `days=90` (the default) or `days=0` for all history. Delete the file to start over. `/api/market/sources` lists which sources the running server is configured to read.
+The history endpoint powers the price line on Market & ROI. Every successful DA refresh appends its prints to `price-history.jsonl` in the market cache, one row per report date, region and variety, and the current report is always merged in. The response groups them into one series per region and variety with `date` and `price` points, including the bundled DA archive and newly fetched reports. Pass `days=7`, `days=30`, `days=90` (the default) or `days=0` for all history. `/api/market/sources` lists which sources the running server is configured to read.
 
 Optional news keys widen coverage without changing the default: set `GNEWS_KEY` or `NEWSAPI_KEY` before starting FastAPI and the news endpoint merges those articles with the Google News RSS results. For a monthly farm-gate benchmark, [PSA OpenSTAT](https://openstat.psa.gov.ph) is free and exposes a PX-Web JSON API: find the pineapple farm-gate table in its database tree, then `GET` the table URL for metadata and `POST` `{"query": [{"code": "<variable>", "selection": {"filter": "item", "values": ["*"]}}], "response": {"format": "json"}}` for data. [Tridge](https://www.tridge.com) and Expana sell enterprise price APIs on request. The DA retail index itself has no public REST API, which is why PineTwin parses its daily PDF.
 
-FastAPI checks each source on the first request after six hours, including after a failed attempt. A price refresh reads the index and its linked PDF. A failed refresh keeps the previous payload and dates, with `X-Data-Stale: true`. A failure before any successful fetch returns HTTP 503 with `Retry-After`. See the server log for upstream errors. The two feeds load independently.
+FastAPI refreshes each source independently on request: DA retail prices hourly, RSS news every five minutes, keyed news every 15 minutes, PSA daily, and licensed benchmarks and DA archive backfill every six hours. A price refresh reads the index and its linked PDF. A failed refresh keeps the previous payload and dates, with `X-Data-Stale: true`. If no saved data is available, a failed refresh returns HTTP 503 with `Retry-After`. See the server log for upstream errors. The two feeds load independently.
 
 ## Checks
 

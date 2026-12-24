@@ -31,7 +31,6 @@ class DailyReports(TestCase):
             sorted(links), ["2025-12-03", "2025-12-17", "2025-12-28", "2025-12-30"]
         )
         self.assertTrue(links["2025-12-17"].endswith(revised + ".pdf"))
-        self.assertEqual(market_sources.report_url(html), links["2025-12-30"])
 
     @patch.object(market_sources, "PdfReader")
     @patch.object(market_sources, "download")
@@ -50,7 +49,9 @@ class DailyReports(TestCase):
         ]
         latest = market_sources.fetch_prices()
         self.assertEqual(latest["lastUpdated"], "2025-12-22")
-        self.assertEqual(latest["sourceUrl"], market_sources.report_url(index(22)))
+        self.assertEqual(
+            latest["sourceUrl"], market_sources.report_links(index(22))["2025-12-22"]
+        )
         with self.assertRaisesRegex(ValueError, "differs from index"):
             market_sources.fetch_prices()
 

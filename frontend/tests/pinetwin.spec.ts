@@ -212,7 +212,9 @@ test("market presets, costs, buyer and edited assumptions persist and reset", as
   const price = page.locator('[data-k="price.0"]');
   await expect(price).toHaveValue("23");
   await expect(page.locator("#mkOut")).toContainText("49,824,661");
+  await page.getByText("Farm-gate price", { exact: true }).click();
   await page.locator('[data-pre="0"]').click();
+  await expect(page.locator('[data-pre="0"]')).toBeFocused();
   await expect(price).toHaveValue("18.8");
   await expect(page.locator("#mkOut")).not.toContainText("49,824,661");
   await page.locator('[data-pre="2"]').click();
@@ -223,9 +225,14 @@ test("market presets, costs, buyer and edited assumptions persist and reset", as
   await expect(page.locator('[name="outlet"][value="0"]')).toBeChecked();
   await expect(page.locator('[data-k="area"]')).toHaveValue("10");
   await expect(price).toHaveValue("40");
+  await page.getByText("Transport", { exact: true }).click();
   await page.locator("#mkReset").click();
+  await expect(page.locator("#mkReset")).toBeFocused();
   await expect(price).toHaveValue("23");
   await expect(page.locator("#mkOut")).toContainText("49,824,661");
+  await page.locator('[data-k="bearing"]').fill("0");
+  await expect(page.locator("#mkOut")).toContainText("No sellable yield");
+  await page.locator('[data-k="bearing"]').fill("90");
 });
 
 test("satellite health map supports inspection, filters, zoom and both spatial exports", async ({ page }) => {

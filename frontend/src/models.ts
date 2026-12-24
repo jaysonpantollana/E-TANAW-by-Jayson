@@ -160,7 +160,7 @@ const PRESETS = [
   [40, 30, 19, 8],
 ];
 
-export type Settings = typeof DEF;
+type Settings = typeof DEF;
 export const CFG: Settings = structuredClone(DEF);
 
 export function validSetting(key: keyof Settings, value: number | string) {
@@ -323,38 +323,29 @@ function buildRegistry() {
     tgt = tgtW(),
     cls = new Uint8Array(n),
     w = new Float32Array(n),
-    vol = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const h = d.h[i],
-      wt = tgt * (0.45 + 0.55 * Math.pow(h, 1.2)) * (0.9 + 0.2 * rnd(i, 6));
-    w[i] = wt;
-    vol[i] = wt / 0.85;
-    cls[i] = wt >= 0.85 * tgt && h >= 0.7 ? 0 : wt >= 0.7 * tgt ? 1 : wt >= 0.5 * tgt ? 2 : 3;
-  }
-  S.reg = { cls, w, vol };
-  d.cls = cls;
-  computeStats();
-  refresh();
-}
-function computeStats() {
-  const d = S.data!,
-    r = S.reg!,
-    n = d.x.length,
+    vol = new Float32Array(n),
     c = [0, 0, 0, 0],
     kg = [0, 0, 0, 0],
     z = [0, 1, 2, 3].map(() => ({ h: 0, n: 0, a: 0, kg: 0 }));
   let s = 0;
   for (let i = 0; i < n; i++) {
-    const k = r.cls[i],
+    const h = d.h[i],
+      wt = tgt * (0.45 + 0.55 * Math.pow(h, 1.2)) * (0.9 + 0.2 * rnd(i, 6)),
+      k = wt >= 0.85 * tgt && h >= 0.7 ? 0 : wt >= 0.7 * tgt ? 1 : wt >= 0.5 * tgt ? 2 : 3,
       q = (d.x[i] > 0 ? 1 : 0) + (d.y[i] < 0 ? 2 : 0);
+    w[i] = wt;
+    vol[i] = wt / 0.85;
+    cls[i] = k;
     c[k]++;
-    kg[k] += r.w[i];
-    s += d.h[i];
-    z[q].h += d.h[i];
+    kg[k] += w[i];
+    s += h;
+    z[q].h += h;
     z[q].n++;
-    z[q].kg += r.w[i];
+    z[q].kg += w[i];
     if (!k) z[q].a++;
   }
+  S.reg = { cls, w, vol };
+  d.cls = cls;
   S.stats = {
     avg: s / n,
     c,
@@ -362,6 +353,7 @@ function computeStats() {
     n,
     zones: z.map((o) => ({ h: o.n ? o.h / o.n : 0, a: o.n ? (o.a / o.n) * 100 : 0, kg: o.kg })),
   };
+  refresh();
 }
 // ---- market & ROI ----
 function econBase() {

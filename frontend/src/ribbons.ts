@@ -5,11 +5,6 @@
 // Defaults match the requested scene:
 // https://www.shadcn.io/background/ribbons?angle=18&intensity=0.4&seed=2&sheen=0.49&speed=1.2&colors=3dc44d,4acc04,caf200,523d18
 
-export type RibbonsOptions = {
-  /** Animation speed; 0 holds the frame. */
-  speed?: number;
-};
-
 const SCENE = {
   colors: ["#3dc44d", "#4acc04", "#caf200", "#523d18"],
   angle: 18,
@@ -26,7 +21,7 @@ const SCENE = {
   detail: 0.5,
   quality: 1,
 };
-const SPEED = 1.2;
+const SPEED = 0.3;
 
 const VERT = `#version 300 es
 in vec2 aPos;
@@ -167,8 +162,7 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
  * It only draws on the workspace pages (everything except Home) and holds a
  * single still frame when the visitor prefers reduced motion.
  */
-export function mountRibbons(options: RibbonsOptions = {}) {
-  const speed = options.speed ?? SPEED;
+export function mountRibbons() {
   const canvas = document.createElement("canvas");
   canvas.className = "ribbons";
   canvas.setAttribute("aria-hidden", "true");
@@ -220,6 +214,25 @@ export function mountRibbons(options: RibbonsOptions = {}) {
   const colorData = new Float32Array(24);
   colors.forEach((color, i) => colorData.set(hexToRgb(color), i * 3));
 
+  gl.uniform1f(uniform("uAngle"), SCENE.angle);
+  gl.uniform1f(uniform("uIntensity"), SCENE.intensity);
+  gl.uniform1f(uniform("uSeed"), SCENE.seed);
+  gl.uniform1f(uniform("uSheen"), SCENE.sheen);
+  gl.uniform1f(uniform("uDetail"), SCENE.detail);
+  gl.uniform3fv(uniform("uColors"), colorData);
+  gl.uniform1i(uniform("uColorCount"), colors.length);
+  gl.uniform1i(uniform("uCount"), Math.min(6, Math.max(2, Math.round(SCENE.count))));
+  gl.uniform1f(uniform("uSpread"), SCENE.spread);
+  gl.uniform1f(uniform("uWidth"), SCENE.width);
+  gl.uniform1f(uniform("uTwist"), SCENE.twist);
+  gl.uniform1f(uniform("uAmplitude"), SCENE.amplitude);
+  gl.uniform1f(uniform("uScale"), SCENE.scale);
+  gl.uniform1f(uniform("uSoftness"), SCENE.softness);
+
+  const resUniform = uniform("uRes");
+  const pointerUniform = uniform("uPointer");
+  const timeUniform = uniform("uTime");
+
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const finePointer = matchMedia("(pointer: fine)");
   const pointer: [number, number] = [0, 0];
@@ -244,6 +257,7 @@ export function mountRibbons(options: RibbonsOptions = {}) {
     width = canvas.width = w;
     height = canvas.height = h;
     gl!.viewport(0, 0, w, h);
+    gl!.uniform2f(resUniform, w, h);
     return true;
   }
 
@@ -268,7 +282,7 @@ export function mountRibbons(options: RibbonsOptions = {}) {
     if (!animate && stillDrawn && !resized) return;
 
     if (animate) {
-      time += dt * speed;
+      time += dt * SPEED;
       const follow = Math.min(1, dt * 4);
       pointer[0] += (target[0] - pointer[0]) * follow;
       pointer[1] += (target[1] - pointer[1]) * follow;
@@ -276,23 +290,8 @@ export function mountRibbons(options: RibbonsOptions = {}) {
 
     gl!.clearColor(0, 0, 0, 0);
     gl!.clear(gl!.COLOR_BUFFER_BIT);
-    gl!.uniform2f(uniform("uRes"), width, height);
-    gl!.uniform2f(uniform("uPointer"), pointer[0], pointer[1]);
-    gl!.uniform1f(uniform("uTime"), time);
-    gl!.uniform1f(uniform("uAngle"), SCENE.angle);
-    gl!.uniform1f(uniform("uIntensity"), SCENE.intensity);
-    gl!.uniform1f(uniform("uSeed"), SCENE.seed);
-    gl!.uniform1f(uniform("uSheen"), SCENE.sheen);
-    gl!.uniform1f(uniform("uDetail"), SCENE.detail);
-    gl!.uniform3fv(uniform("uColors"), colorData);
-    gl!.uniform1i(uniform("uColorCount"), colors.length);
-    gl!.uniform1i(uniform("uCount"), Math.min(6, Math.max(2, Math.round(SCENE.count))));
-    gl!.uniform1f(uniform("uSpread"), SCENE.spread);
-    gl!.uniform1f(uniform("uWidth"), SCENE.width);
-    gl!.uniform1f(uniform("uTwist"), SCENE.twist);
-    gl!.uniform1f(uniform("uAmplitude"), SCENE.amplitude);
-    gl!.uniform1f(uniform("uScale"), SCENE.scale);
-    gl!.uniform1f(uniform("uSoftness"), SCENE.softness);
+    gl!.uniform2f(pointerUniform, pointer[0], pointer[1]);
+    gl!.uniform1f(timeUniform, time);
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
 
     stillDrawn = true;

@@ -2,12 +2,9 @@
 // Each number in a string rolls from the value it last showed (or zero) to the
 // new one; surrounding text (units, currency signs, labels) stays put.
 
-const frames = new WeakMap<HTMLElement, number>();
+// Keep the target of each active roll so navigation can settle it and cancel its frame.
+const rolls = new Map<HTMLElement, { frame: number; text: string }>();
 const shown = new Map<string, number>();
-// While a roll is in flight the element's text is an intermediate value, so
-// keep the real target to restart from instead of parsing the mid-roll text.
-const targets = new WeakMap<HTMLElement, string>();
-const rolling = new WeakSet<HTMLElement>();
 const NUM = /-?\d[\d,]*(?:\.\d+)?/g;
 
 type Part = { text: string } | { value: number; decimals: number; grouped: boolean };
@@ -49,20 +46,24 @@ function format(value: number, p: { decimals: number; grouped: boolean }) {
  * previous one stopped instead of jumping back to zero.
  */
 export function rollNumber(el: HTMLElement, text: string, key: string) {
-  cancelAnimationFrame(frames.get(el) ?? 0);
+  const previous = rolls.get(el);
+  if (previous) cancelAnimationFrame(previous.frame);
+  rolls.delete(el);
+  if (reducedMotion() || !el.isConnected || el.closest("[hidden]")) {
+    el.textContent = text;
+    return;
+  }
   const parts = split(text);
   const numbers = parts.filter(isNumber);
-  if (!numbers.length || reducedMotion() || !el.isConnected) {
+  if (!numbers.length) {
     el.textContent = text;
-    rolling.delete(el);
     return;
   }
   const keys = numbers.map((_, i) => `${key}#${i}`);
-  const from = numbers.map((p, i) => shown.get(keys[i]) ?? 0);
+  const from = keys.map((key) => shown.get(key) ?? 0);
   const fresh = keys.some((k) => !shown.has(k));
   if (numbers.every((p, i) => from[i] === p.value)) {
     el.textContent = text;
-    rolling.delete(el);
     return;
   }
   const duration = fresh ? 2000 : 280;
@@ -74,11 +75,11 @@ export function rollNumber(el: HTMLElement, text: string, key: string) {
   const settle = () => {
     el.textContent = text;
     numbers.forEach((p, i) => shown.set(keys[i], p.value));
-    rolling.delete(el);
+    rolls.delete(el);
   };
   const tick = (now: number) => {
     if (!el.isConnected) {
-      rolling.delete(el);
+      rolls.delete(el);
       return;
     }
     const t = Math.min(1, (now - start) / duration);
@@ -87,26 +88,29 @@ export function rollNumber(el: HTMLElement, text: string, key: string) {
     values.forEach((v, i) => shown.set(keys[i], v));
     if (t < 1) {
       draw(values);
-      frames.set(el, requestAnimationFrame(tick));
+      rolls.set(el, { frame: requestAnimationFrame(tick), text });
     } else {
       settle();
     }
   };
-  rolling.add(el);
-  targets.set(el, text);
   draw(from);
-  frames.set(el, requestAnimationFrame(tick));
+  rolls.set(el, { frame: requestAnimationFrame(tick), text });
 }
 
 /** Forget the last shown values so the next roll animates from zero again. */
 export function resetRoll() {
+  for (const [el, { frame, text }] of rolls) {
+    cancelAnimationFrame(frame);
+    el.textContent = text;
+  }
+  rolls.clear();
   shown.clear();
 }
 
 /** Roll every element marked with `data-roll` under `root`. */
-export function rollAll(root: ParentNode = document) {
+export function rollAll(root: ParentNode) {
   root.querySelectorAll<HTMLElement>("[data-roll]").forEach((el) => {
-    const text = rolling.has(el) ? (targets.get(el) ?? el.textContent ?? "") : (el.textContent ?? "");
+    const text = rolls.get(el)?.text ?? el.textContent ?? "";
     rollNumber(el, text, el.dataset.roll || el.id);
   });
 }

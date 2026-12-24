@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from backend import market_api
-from backend.market_sources import parse_news, parse_prices, report_url
+from backend.market_sources import parse_news, parse_prices, report_links
 
 HEADER = """Department of Agriculture
 DAILY PRICE INDEX
@@ -29,9 +29,11 @@ class Sources(TestCase):
     def test_index_restricts_links_to_da_daily_reports(self):
         path = "/wp-content/uploads/2025/12/Daily-Price-Index-December-22-2025.pdf"
         html = f'<a href="https://example.com{path}">A</a><a href="{path}">B</a>'
-        self.assertEqual(report_url(html), "https://www.da.gov.ph" + path)
+        self.assertEqual(
+            report_links(html), {"2025-12-22": "https://www.da.gov.ph" + path}
+        )
         with self.assertRaises(ValueError):
-            report_url("<html>Access denied</html>")
+            report_links("<html>Access denied</html>")
 
     def test_published_price_and_date(self):
         self.assertEqual(
@@ -136,6 +138,16 @@ class Routes(TestCase):
             self.assertEqual(self.client.get(self.url).json(), original.json())
         self.assertEqual(self.price.call_count, 3)
 
+    def test_invalid_cache_timestamp_refreshes(self):
+        for checked in (10**400, 1e100, -1, True):
+            with self.subTest(checked=checked):
+                (self.cache / "price.json").write_text(
+                    json.dumps({"data": {}, "stale": False, "checked": checked}),
+                    encoding="utf-8",
+                )
+                self.assertEqual(self.client.get(self.url).status_code, 200)
+        self.assertEqual(self.price.call_count, 4)
+
     def test_cold_outage_uses_dated_archive_with_notice(self):
         self.price.side_effect = TimeoutError()
         market_api.bundled_history.return_value = [
@@ -161,6 +173,21 @@ class Routes(TestCase):
         self.expire()
         self.price.return_value = parse_prices(REPORT)
         self.assertEqual(self.client.get(self.url).json(), new)
+
+    def test_trend_preserves_newer_baseline_when_history_write_fails(self):
+        self.client.get(self.url)
+        self.expire()
+        self.price.return_value = parse_prices(
+            REPORT.replace("22,", "23,").replace("143.14", "141.89")
+        )
+        with patch.object(market_api, "_record_history"):
+            self.client.get(self.url)
+        self.expire()
+        self.price.return_value = parse_prices(REPORT.replace("22,", "24,"))
+        self.assertEqual(
+            self.client.get(self.url).json()["prices"][0]["previous"],
+            {"date": "2025-12-23", "price": 141.89},
+        )
 
     def test_cold_failure_and_independent_news(self):
         self.price.side_effect = TimeoutError()

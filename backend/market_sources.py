@@ -85,11 +85,6 @@ def report_links(html: str) -> dict[str, str]:
     return links
 
 
-def report_url(html: str) -> str:
-    links = report_links(html)
-    return links[max(links)]
-
-
 def parse_prices(text: str) -> dict:
     """Extract only published retail averages with a confirmed kilogram unit."""
     header = " ".join(text[:1200].split())

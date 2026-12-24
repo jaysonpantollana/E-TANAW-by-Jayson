@@ -135,15 +135,9 @@ function route(fromNav = false) {
   if (p !== "phenology" && $("cfgDlg").open) $("cfgDlg").close();
   $("fieldLoading").hidden = !loading;
   $$(".page").forEach((s) => (s.hidden = loading || s.id !== p));
-  $$<HTMLAnchorElement>("#nav .links a").forEach((a) => {
-    const active = a.hash === "#" + p;
-    a.classList.toggle("on", active);
-    if (active) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
-  });
   // The phone tab bar mirrors the primary navigation; the two routes in the
   // More sheet light up the More tab instead.
-  $$<HTMLAnchorElement>("#bottomNav a").forEach((a) => {
+  $$<HTMLAnchorElement>("#nav .links a, #bottomNav a").forEach((a) => {
     const active = a.hash === "#" + p;
     a.classList.toggle("on", active);
     if (active) a.setAttribute("aria-current", "page");
@@ -327,6 +321,7 @@ async function loadFields() {
     if (request !== listRequest) return;
     S.fields = fields;
   } catch (e) {
+    if (request !== listRequest) return;
     toast("Could not reach the server: " + message(e), "error");
   }
   renderFields();
@@ -417,8 +412,7 @@ async function openField(id: string): Promise<boolean> {
     S.rf = 1;
     for (const x of S.data.x) S.rf = Math.max(S.rf, Math.abs(x));
     pmIndex();
-    applyHealth();
-    buildRegistry();
+    S.hSrc = "simulated";
     $("empty").hidden = true;
     $("vtitle").textContent = `${meta.name} · ${S.data.x.length.toLocaleString()} plants shown`;
     loadWeatherSeries();

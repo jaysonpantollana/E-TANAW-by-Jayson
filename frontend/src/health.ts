@@ -22,7 +22,7 @@ const pmReset = () => {
   $("inspect").textContent = "Select a plant in the 3D view.";
 };
 function pmIndex() {
-  PM.idx = new Map();
+  PM.idx.clear();
   const d = S.data!;
   for (let i = 0; i < d.x.length; i++) {
     const k = Math.floor(d.x[i] / 4) + "," + Math.floor(d.y[i] / 4);
