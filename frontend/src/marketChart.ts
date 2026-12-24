@@ -255,7 +255,13 @@ export function renderChart(
       delete svg.dataset.date;
       return;
     }
-    if (index === next && !tip.hidden) return;
+    if (index === next && !tip.hidden) {
+      // Still sync the highlight: repeated shows of the same index must
+      // not leave a stale candle highlighted.
+      svg.querySelectorAll(".desk-candle.is-hovered").forEach((el) => el.classList.remove("is-hovered"));
+      svg.querySelector(`.desk-candle[data-date="${dates[next]}"]`)?.classList.add("is-hovered");
+      return;
+    }
     index = next;
     const date = dates[index];
     svg.dataset.date = date;
@@ -279,7 +285,7 @@ export function renderChart(
       svg.querySelector(`.desk-candle[data-date="${date}"]`)?.classList.add("is-hovered");
     }
     const ohlcRow = candle
-      ? `<div class="desk-tip-ohlc"><span>O<b>${escapeHtml(money.format(candle.open))}</b></span><span>H<b>${escapeHtml(money.format(Math.max(candle.open, candle.close)))}</b></span><span>L<b>${escapeHtml(money.format(Math.min(candle.open, candle.close)))}</b></span><span>C<b>${escapeHtml(money.format(candle.close))}</b></span></div>`
+      ? `<div class="desk-tip-ohlc"><span class="desk-tip-ohlc-label">O–H–L–C</span><span>O<b>${escapeHtml(money.format(candle.open))}</b></span><span>H<b>${escapeHtml(money.format(Math.max(candle.open, candle.close)))}</b></span><span>L<b>${escapeHtml(money.format(Math.min(candle.open, candle.close)))}</b></span><span>C<b>${escapeHtml(money.format(candle.close))}</b></span></div>`
       : "";
     tip.innerHTML =
       `<b>${escapeHtml(dateLabel(date, monthly))}</b>` +

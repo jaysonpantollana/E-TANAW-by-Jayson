@@ -7,15 +7,33 @@ function renderMarketInputs() {
   const m = CFG.mk,
     ip = (k: string, v: number, st: number | string = "any") =>
       `<input class="num2" data-k="${k}" type="number" min="0" ${k === "bearing" || k === "loss" ? 'max="100"' : ""} step="${st}" value="${v}">`;
+  const section = (title: string, note: string, body: string, open = false) =>
+    `<details class="mk-acc"${open ? " open" : ""}><summary><span class="mk-acc-title"><span class="mk-acc-name">${title}</span><span class="mk-acc-note">${note}</span></span></summary><div class="mk-acc-body">${body}</div></details>`;
   $("mkIn").innerHTML =
-    `<h3>Field &amp; crop</h3><label>Area (ha) <span class="note2">0 = from field</span>${ip("area", m.area, "0.1")}</label><label>Plants per ha ${ip("density", m.density, 100)}</label><label>Fruit-bearing %${ip("bearing", m.bearing)}</label><label>Post-harvest loss %${ip("loss", m.loss)}</label>
-    <h3>Farm-gate price (₱/kg)</h3><div class="btnrow"><button class="btn line" data-pre="0">Conservative</button><button class="btn line" data-pre="1">Base</button><button class="btn line" data-pre="2">Export premium</button></div>${CLS.map((c, i) => `<label>Class ${c}${ip("price." + i, m.price[i], "0.1")}</label>`).join("")}
-    <h3>Costs per hectare (₱)</h3>${Object.entries(m.costs)
-      .map(([k, v]) => `<label>${k}${ip("costs." + k, v, 500)}</label>`)
-      .join(
-        "",
-      )}<label>Sucker price (₱ each)${ip("matUnit", m.matUnit, "0.1")}</label><label>Harvest &amp; packing (₱/kg)${ip("harvestKg", m.harvestKg, "0.1")}</label>
-    <h3>Transport</h3><label>Haul rate (₱ per ton-km)${ip("rate", m.rate)}</label><p class="note2">Starting values come from published statistics (see the sources at the bottom of the page). Replace them with your own contract prices and costs.</p><div class="btnrow"><button class="btn line" id="mkReset">Reset to defaults</button></div>`;
+    `<div class="mk-acc-head"><h3>Adjust assumptions</h3><p class="note2">Change any value to update the projections instantly.</p></div>` +
+    section(
+      "Field & crop",
+      "Area, density, and losses",
+      `<label>Area (ha) <span class="note2">0 = from field</span>${ip("area", m.area, "0.1")}</label><label>Plants per ha ${ip("density", m.density, 100)}</label><label>Fruit-bearing %${ip("bearing", m.bearing)}</label><label>Post-harvest loss %${ip("loss", m.loss)}</label>`,
+      true,
+    ) +
+    section(
+      "Farm-gate price",
+      "₱ per kilogram by class",
+      `<div class="btnrow mk-presets"><button class="btn line" data-pre="0">Conservative</button><button class="btn line" data-pre="1">Base</button><button class="btn line" data-pre="2">Export premium</button></div>${CLS.map((c, i) => `<label>Class ${c}${ip("price." + i, m.price[i], "0.1")}</label>`).join("")}`,
+    ) +
+    section(
+      "Costs per hectare",
+      "Production and handling costs",
+      `${Object.entries(m.costs)
+        .map(([k, v]) => `<label>${k}${ip("costs." + k, v, 500)}</label>`)
+        .join("")}<label>Sucker price (₱ each)${ip("matUnit", m.matUnit, "0.1")}</label><label>Harvest &amp; packing (₱/kg)${ip("harvestKg", m.harvestKg, "0.1")}</label>`,
+    ) +
+    section(
+      "Transport",
+      "Hauling rate and reset",
+      `<label>Haul rate (₱ per ton-km)${ip("rate", m.rate)}</label><p class="note2">Starting values come from published statistics (see the sources at the bottom of the page). Replace them with your own contract prices and costs.</p><div class="btnrow"><button class="btn line" id="mkReset">Reset to defaults</button></div>`,
+    );
   $$("#mkIn [data-pre]").forEach(
     (bt) =>
       (bt.onclick = () => {

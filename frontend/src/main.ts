@@ -37,10 +37,8 @@ import {
   X,
 } from "lucide";
 import { $, $$ } from "./dom";
-import { initCardMarquee } from "./cardMarquee";
 import { initHowAccordion } from "./howAccordion";
 import { mountRibbons } from "./ribbons";
-import "./theme";
 import "./app";
 
 createIcons({
@@ -167,7 +165,6 @@ $("new").onclick = () => {
   if (!$("fields").hidden) jump("q");
 };
 
-initCardMarquee();
 initHowAccordion();
 
 // Ribbon backdrop behind the workspace pages (everything except Home).

@@ -7,20 +7,6 @@
       name="description"
       content="Map a pineapple field, explore its 3D twin, check plant health, forecast harvests and estimate costs and returns with PineTwin."
     />
-    <meta name="theme-color" content="#f7f7f5" />
-    <script>
-      (function () {
-        try {
-          var saved = localStorage.getItem("pt_theme");
-          var dark =
-            saved === "dark" ||
-            (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-          document.documentElement.dataset.theme = dark ? "dark" : "light";
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", dark ? "#0a0a0a" : "#f7f7f5");
-        } catch (e) {}
-      })();
-    </script>
     <title>PineTwin · 3D digital twin for pineapple farms</title>
   </head>
   <body data-page="home">
@@ -38,9 +24,6 @@
         </div>
         <div class="right">
           <a class="btn sun" href="#fields" id="new"><i data-lucide="plus"></i>New field</a>
-          <button id="theme" aria-label="Switch to dark theme" title="Switch theme">
-            <i data-lucide="sun"></i><i data-lucide="moon"></i>
-          </button>
           <a class="bell" href="#dashboard" title="Active alerts" aria-label="Active alerts"
             ><i data-lucide="bell"></i><b id="alertCount">0</b></a
           >
@@ -96,7 +79,6 @@
             <h2>Explore PineTwin</h2>
             <a href="#dashboard">Open dashboard <i data-lucide="arrow-up-right"></i></a>
           </div>
-          <div class="gallery-marquee">
           <div class="gallery">
             <a href="#twin"
               ><div class="photo terrain"></div>
@@ -131,40 +113,76 @@
               </p></a
             >
           </div>
-          </div>
         </div>
         <section class="how-band">
           <div id="how">
           <div class="how-head wrap">
+            <p class="eyebrow">The workflow</p>
             <h2>How it works</h2>
-            <a href="#fields" class="text-link">Start with a field <i data-lucide="arrow-right"></i></a>
+            <p class="how-lead">From a map pin to a harvest plan in three clear steps.</p>
           </div>
-          <ol>
+          <ol class="how-accordion">
             <li data-step="1">
               <details open>
-                <summary><h3>Pin a place</h3></summary>
-                <p>
-                  Search for a place or drop a pin on OpenStreetMap. Choose a radius up to 1.5 km, then name
-                  your field.
-                </p>
+                <summary>
+                  <span class="how-summary">
+                    <h3>Pin a place</h3>
+                    <span class="how-kicker">Map your field in seconds</span>
+                  </span>
+                </summary>
+                <div class="how-body">
+                  <p>
+                    Search for a barangay, farm, or coordinates, then drop a pin on OpenStreetMap. Set a radius up to
+                    1.5 km and give the field a name you’ll recognize at a glance.
+                  </p>
+                  <ul class="how-points">
+                    <li><i data-lucide="map-pin"></i><span>Search by place name or exact coordinates</span></li>
+                    <li><i data-lucide="radius"></i><span>Adjust the radius to match the real field boundary</span></li>
+                    <li><i data-lucide="tag"></i><span>Save multiple named fields and switch anytime</span></li>
+                  </ul>
+                </div>
               </details>
             </li>
             <li data-step="2">
               <details open>
-                <summary><h3>Build the twin</h3></summary>
-                <p>
-                  PineTwin combines elevation and satellite imagery into a 3D landscape with up to 100,000
-                  modelled plants. Save multiple fields and switch between them.
-                </p>
+                <summary>
+                  <span class="how-summary">
+                    <h3>Build the twin</h3>
+                    <span class="how-kicker">Terrain, canopy, and plants in 3D</span>
+                  </span>
+                </summary>
+                <div class="how-body">
+                  <p>
+                    PineTwin blends elevation and satellite imagery into a living 3D landscape, placing up to 100,000
+                    modelled plants so you can inspect the field the way it actually sits on the land.
+                  </p>
+                  <ul class="how-points">
+                    <li><i data-lucide="mountain"></i><span>Elevation-aware terrain built from real map data</span></li>
+                    <li><i data-lucide="sprout"></i><span>Per-plant model with class, vigor, and position</span></li>
+                    <li><i data-lucide="layers"></i><span>Switch fields without rebuilding your workspace</span></li>
+                  </ul>
+                </div>
               </details>
             </li>
             <li data-step="3">
               <details open>
-                <summary><h3>Monitor growth and plan the harvest</h3></summary>
-                <p>
-                  Check the 7-day weather forecast and explore up to 720 days of growth using heat units. Act on
-                  zone alerts, export a CSV or print your field report.
-                </p>
+                <summary>
+                  <span class="how-summary">
+                    <h3>Monitor growth and plan the harvest</h3>
+                    <span class="how-kicker">Forecast, act, and export</span>
+                  </span>
+                </summary>
+                <div class="how-body">
+                  <p>
+                    Track the 7-day forecast, explore up to 720 days of growth using heat units, and turn zone alerts
+                    into clear next steps. When you’re ready, export a CSV or print a field report.
+                  </p>
+                  <ul class="how-points">
+                    <li><i data-lucide="cloud-sun"></i><span>Live weather context from Open-Meteo</span></li>
+                    <li><i data-lucide="activity"></i><span>Growth timeline driven by heat-unit (GDD) progress</span></li>
+                    <li><i data-lucide="file-down"></i><span>Export CSV or print a shareable field report</span></li>
+                  </ul>
+                </div>
               </details>
             </li>
           </ol>
@@ -222,6 +240,13 @@
               </div>
             </div>
           </div>
+          <div class="card price-pulse">
+            <div class="pp-head">
+              <h3>Pineapple price <small>retail · DA</small></h3>
+              <a href="#market">Open Market &amp; ROI</a>
+            </div>
+            <div id="dashPrice" aria-live="polite"></div>
+          </div>
           <div class="grid2">
             <div class="card alerts-card">
               <h3>Alerts &amp; recommendations</h3>
@@ -241,13 +266,6 @@
               <h3>7-day weather <small>live · Open-Meteo</small></h3>
               <div id="weather" class="wx"></div>
             </div>
-          </div>
-          <div class="card price-pulse">
-            <div class="pp-head">
-              <h3>Pineapple price <small>retail · DA</small></h3>
-              <a href="#market">Open Market &amp; ROI</a>
-            </div>
-            <div id="dashPrice" aria-live="polite"></div>
           </div>
         </div>
       </section>
@@ -457,9 +475,12 @@
               <div id="deskBoard" class="desk-board"></div>
               <div class="desk-foot">
                 <p id="deskLive"></p>
-                <details id="deskSources" hidden>
+                <details id="deskSources" class="desk-sources" open>
                   <summary>Data sources</summary>
-                  <ul id="deskProviders"></ul>
+                  <ul id="deskProviders">
+                    <li>DA Bantay Presyo<span>Retail price monitoring · Public reports</span></li>
+                    <li>PSA OpenStat<span>Farm-gate and production statistics · Public dataset</span></li>
+                  </ul>
                 </details>
               </div>
             </div>

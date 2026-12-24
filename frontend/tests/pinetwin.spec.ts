@@ -123,28 +123,6 @@ test.describe("mobile navigation", () => {
   });
 });
 
-test("theme toggle switches appearance and remembers the choice", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
-  const html = page.locator("html");
-  const toggle = page.locator("#theme");
-  const bg = () =>
-    page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  await expect(html).toHaveAttribute("data-theme", "light");
-  await expect(toggle).toHaveAttribute("aria-label", "Switch to dark theme");
-  expect(await bg()).toBe("rgb(247, 247, 245)");
-  await toggle.click();
-  await expect(html).toHaveAttribute("data-theme", "dark");
-  await expect(toggle).toHaveAttribute("aria-label", "Switch to light theme");
-  expect(await bg()).toBe("rgb(10, 10, 10)");
-  await page.reload();
-  await expect(html).toHaveAttribute("data-theme", "dark");
-  await toggle.click();
-  await expect(html).toHaveAttribute("data-theme", "light");
-  await page.reload();
-  await expect(html).toHaveAttribute("data-theme", "light");
-});
-
 test("dashboard keeps the original crop model, report, and active field", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 960 });
   await page.goto("/");

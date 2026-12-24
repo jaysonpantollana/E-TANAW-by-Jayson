@@ -36,7 +36,11 @@ function spark(series: Series) {
       const open = points[i].price;
       const top = Math.min(y(open), y(p.price));
       const height = Math.max(1.2, Math.abs(y(p.price) - y(open)));
-      return `<rect class="${p.price >= open ? "up" : "down"}" x="${x(i + 1) - body / 2}" y="${top}" width="${body}" height="${height}"/>`;
+      // Wrap each candle in a group with a staggered grow-in delay, matching
+      // the Market chart candle animation.
+      const dir = p.price >= open ? "up" : "down";
+      const delay = Math.min(i * 14, 420);
+      return `<g class="pp-candle ${dir}" style="animation-delay:${delay}ms"><rect class="${dir}" x="${x(i + 1) - body / 2}" y="${top}" width="${body}" height="${height}"/></g>`;
     })
     .join("");
   const last = points.at(-1)!;
@@ -48,7 +52,7 @@ function spark(series: Series) {
         `<text class="axis" x="${W - R + 8}" y="${y(v)}" dominant-baseline="middle">${escapeHtml(peso.format(v))}</text>`,
     )
     .join("");
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(seriesName(series))} price, ${points.length} reports, latest ${escapeHtml(peso.format(last.price))}">${candles}${axis}<g class="last ${dir}"><rect x="${W - R + 4}" y="${y(last.price) - 8}" width="${R - 10}" height="16" rx="3"/><text x="${W - R + 8}" y="${y(last.price)}" dominant-baseline="middle">${escapeHtml(peso.format(last.price))}</text></g></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(seriesName(series))} price, ${points.length} reports, latest ${escapeHtml(peso.format(last.price))}">${candles}${axis}<g class="last ${dir}"><rect x="${W - R + 4}" y="${y(last.price) - 8}" width="${R - 10}" height="16" rx="9"/><text x="${W - R + 8}" y="${y(last.price)}" dominant-baseline="middle">${escapeHtml(peso.format(last.price))}</text></g></svg>`;
 }
 
 function render(data: History) {
@@ -61,7 +65,15 @@ function render(data: History) {
   const last = points.at(-1)!;
   const previous = points.at(-2);
   const delta = previous ? ((last.price - previous.price) / previous.price) * 100 : 0;
-  target.innerHTML = `<div class="pp-top"><span class="pp-name">${escapeHtml(seriesName(series))}</span><strong>${escapeHtml(peso.format(last.price))}<small>/${escapeHtml(data.unit)}</small></strong><span class="pp-change ${delta >= 0 ? "up" : "down"}">${previous ? `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}%` : "Latest report"}</span></div>${spark(series)}<p class="pp-foot">${escapeHtml(dateLabel(points[0].date, false))} – ${escapeHtml(dateLabel(last.date, false))} · ${points.length} reports</p>`;
+  // Latest candle figures, like the Market & ROI OHLC header: open is the
+  // previous print, close is this one, H/L are their extremes.
+  const open = previous ? previous.price : null;
+  const high = Math.max(...(open != null ? [open, last.price] : [last.price]));
+  const low = Math.min(...(open != null ? [open, last.price] : [last.price]));
+  const ohlc = open
+    ? `<span class="pp-ohlc"><span>O<b>${escapeHtml(peso.format(open))}</b></span><span>H<b>${escapeHtml(peso.format(high))}</b></span><span>L<b>${escapeHtml(peso.format(low))}</b></span><span>C<b>${escapeHtml(peso.format(last.price))}</b></span></span>`
+    : "";
+  target.innerHTML = `<div class="pp-top"><span class="pp-name">${escapeHtml(seriesName(series))}</span><strong>${escapeHtml(peso.format(last.price))}<small>/${escapeHtml(data.unit)}</small></strong><span class="pp-change ${delta >= 0 ? "up" : "down"}">${previous ? `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}%` : "Latest report"}</span>${ohlc}</div>${spark(series)}<p class="pp-foot">${escapeHtml(dateLabel(points[0].date, false))} – ${escapeHtml(dateLabel(last.date, false))} · ${points.length} reports</p>`;
 }
 
 const history = marketFeed(

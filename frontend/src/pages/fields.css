@@ -39,12 +39,6 @@
     0 18px 44px -30px #0000003d,
     inset 0 1px 0 var(--glass-hi);
 }
-:root[data-theme="dark"] #fields .mapwrap {
-  box-shadow:
-    0 1px 2px #00000059,
-    0 22px 52px -30px #000000cc,
-    inset 0 1px 0 var(--glass-hi);
-}
 #fields #map {
   border-radius: inherit;
   z-index: 0;

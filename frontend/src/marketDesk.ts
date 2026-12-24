@@ -99,22 +99,24 @@ const providers = marketFeed(
       if (sources.get(id)?.configured) source.add(new Option(label, id));
     }
     source.value = [...source.options].some((o) => o.value === selected) ? selected : "da";
-    $("deskProviders").innerHTML = providers
-      .map((p) => {
-        const details = [
-          p.role,
-          p.access,
-          p.cadence,
-          p.free === false ? "Paid" : p.free === "tier" ? "Free tier" : "Free",
-          p.configured ? "Configured" : "Not configured",
-        ];
-        return `<li>${providerLink(p)}<span>${details
-          .filter((d) => d != null)
-          .map(escapeHtml)
-          .join(" · ")}</span></li>`;
-      })
-      .join("");
-    $("deskSources").hidden = !providers.length;
+    if (providers.length) {
+      $("deskProviders").innerHTML = providers
+        .map((p) => {
+          const details = [
+            p.role,
+            p.access,
+            p.cadence,
+            p.free === false ? "Paid" : p.free === "tier" ? "Free tier" : "Free",
+            p.configured ? "Configured" : "Not configured",
+          ];
+          return `<li>${providerLink(p)}<span>${details
+            .filter((d) => d != null)
+            .map(escapeHtml)
+            .join(" · ")}</span></li>`;
+        })
+        .join("");
+    }
+    $("deskSources").hidden = false;
     if (selected !== source.value) switchSource();
     else showSource();
   },

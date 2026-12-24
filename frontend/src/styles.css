@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --ink: #1a1a18;
   --muted: #5f5f5a;
   --accent: #1f6b3a;
@@ -30,25 +30,6 @@
   caret-color: var(--accent);
   scrollbar-color: var(--border) transparent;
   scroll-padding-top: calc(var(--nav) + 1rem + env(safe-area-inset-top));
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --ink: #f2f2ef;
-  --muted: #a8a8a2;
-  --accent: #6fcf97;
-  --pressed: #93e0b3;
-  --on-accent: #10231a;
-  --gold: #f5c542;
-  --gold-hover: #ffd45e;
-  --on-gold: #17130a;
-  --surface: #161616;
-  --bg: #0a0a0a;
-  --hero: #101010;
-  --soft: #222222;
-  --line: #2e2e2e;
-  --border: #555550;
-  --warning: #ffca76;
-  --danger: #ff9a91;
 }
 * {
   box-sizing: border-box;
@@ -146,7 +127,6 @@ button:not(:disabled):active,
 .btn,
 .bell,
 #menu,
-#theme,
 .vbtn,
 .zoom button,
 .text-link,
@@ -218,7 +198,6 @@ header {
   backdrop-filter: saturate(150%) blur(22px);
   z-index: 1000;
   padding-top: env(safe-area-inset-top);
-  box-shadow: 0 1px var(--line);
 }
 #nav,
 .brand,
@@ -274,7 +253,6 @@ header {
 .links a:hover,
 .links a.on,
 .bell:hover,
-#theme:hover,
 #menu:hover {
   color: var(--accent);
 }
@@ -293,21 +271,11 @@ header {
   gap: 0.95rem;
 }
 .bell,
-#theme,
 #menu {
   height: 2.75rem;
   width: 2.75rem;
   font-size: 1.12rem;
   position: relative;
-}
-#theme .lucide-sun {
-  display: none;
-}
-:root[data-theme="dark"] #theme .lucide-sun {
-  display: block;
-}
-:root[data-theme="dark"] #theme .lucide-moon {
-  display: none;
 }
 #menu,
 #menu svg:last-child,
@@ -643,9 +611,6 @@ figure {
   mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
   pointer-events: none;
 }
-:root[data-theme="dark"] .explore-band::before {
-  opacity: 0.2;
-}
 .how-band {
   position: relative;
   border-top: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
@@ -772,58 +737,6 @@ figure {
   gap: 1rem;
 }
 
-.gallery-marquee {
-  min-width: 0;
-  overflow: hidden;
-}
-.gallery-marquee.is-animated {
-  /* Eased edge fade: starts exactly at the edge and ramps in like a
-     smoothstep, so there is no visible seam where the mask ends. */
-  --fade: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.06) 2%,
-    rgba(0, 0, 0, 0.22) 4%,
-    rgba(0, 0, 0, 0.5) 6%,
-    rgba(0, 0, 0, 0.78) 8%,
-    #000 10%,
-    #000 90%,
-    rgba(0, 0, 0, 0.78) 92%,
-    rgba(0, 0, 0, 0.5) 94%,
-    rgba(0, 0, 0, 0.22) 96%,
-    rgba(0, 0, 0, 0.06) 98%,
-    transparent 100%
-  );
-  -webkit-mask-image: var(--fade);
-  mask-image: var(--fade);
-}
-.gallery.is-marquee {
-  --gap: clamp(1rem, 1.65vw, 2rem);
-  display: flex;
-  width: max-content;
-  gap: var(--gap);
-  animation: gallery-marquee 46s linear infinite;
-}
-.gallery.is-marquee > a {
-  flex: 0 0 clamp(17rem, 80vw, 22rem);
-}
-.gallery-marquee.is-animated:hover .gallery,
-.gallery-marquee.is-animated:focus-within .gallery {
-  animation-play-state: paused;
-}
-@keyframes gallery-marquee {
-  from {
-    transform: translateX(calc(-50% - var(--gap) / 2));
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gallery.is-marquee {
-    animation: none;
-  }
-}
 #how li {
   position: relative;
   padding: var(--pad) var(--pad) var(--pad) calc(var(--pad) + 3.35rem);
@@ -853,11 +766,82 @@ figure {
 #how h3 {
   margin-bottom: 0.6rem;
 }
+#how summary {
+  list-style: none;
+  cursor: default;
+}
+#how summary::-webkit-details-marker {
+  display: none;
+}
 #how summary h3 {
   margin: 0;
 }
+.how-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+.how-kicker {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.how-body {
+  margin-top: 0.85rem;
+}
 #how details p {
-  margin-top: 0.6rem;
+  margin: 0;
+}
+.how-points {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: grid;
+  gap: 0.65rem;
+}
+.how-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.how-points li::before {
+  display: none !important;
+}
+.how-points svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--accent);
+}
+.how-lead {
+  max-width: 34rem;
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.how-head {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.how-head .eyebrow {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 
 /* Phones: the three steps become one grouped accordion. Each row is a full
