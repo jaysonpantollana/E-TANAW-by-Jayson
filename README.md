@@ -9,14 +9,14 @@ Use Python 3.12 and Node.js 22.12 or newer. From the repository root in PowerShe
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r backend/requirements-web.txt
-npm.cmd --prefix frontend ci
-npm.cmd --prefix frontend run build
+npm.cmd ci
+npm.cmd run build
 .venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
 Open [PineTwin](http://127.0.0.1:8000/). FastAPI serves the compiled files in `frontend/dist`, the API under `/api` and field data under `/storage`. Rebuild after changing frontend source. The full research and computer vision dependencies remain in `backend/requirements.txt`.
 
-For hot reload, keep FastAPI running and run `npm.cmd --prefix frontend run dev` in another terminal. Open the address Vite prints. Vite proxies the API and storage to port 8000. Set `PINETWIN_API` to an alternative backend URL if needed.
+For hot reload, keep FastAPI running and run `npm.cmd run dev` in another terminal. Open the address Vite prints. Vite proxies the API and storage to port 8000. Set `PINETWIN_API` to an alternative backend URL if needed.
 
 ## Working with fields
 

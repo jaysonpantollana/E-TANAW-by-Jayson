@@ -14,7 +14,7 @@ class AdminGuard(TestCase):
     def setUp(self):
         self.client = TestClient(main.app)
         self.tmp = self.enterContext(TemporaryDirectory())
-        self.fields = Path(self.tmp.name)
+        self.fields = Path(self.tmp)
         self.enterContext(patch.object(main, "FIELDS", self.fields))
         self.enterContext(patch.object(main, "ADMIN_TOKEN", ""))
 
@@ -98,7 +98,7 @@ class NdviCache(TestCase):
     def setUp(self):
         self.client = TestClient(main.app)
         self.tmp = self.enterContext(TemporaryDirectory())
-        self.fields = Path(self.tmp.name)
+        self.fields = Path(self.tmp)
         self.enterContext(patch.object(main, "FIELDS", self.fields))
 
     def test_corrupt_cache_is_recomputed_and_rewritten(self):
