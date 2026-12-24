@@ -154,7 +154,7 @@ function showPineapple(i: number) {
       : null;
   $("pmInfo").innerHTML =
     `<div style="border-left:6px solid ${CCOL[k]}"><b>Pineapple #${i} · Class ${CLS[k]}</b><small>${lat.toFixed(6)}, ${lon.toFixed(6)} · ${ZN[(d.x[i] > 0 ? 1 : 0) + (d.y[i] < 0 ? 2 : 0)]} zone</small></div>
-    <div><small>Estimated weight at harvest</small><b>${r.w[i].toFixed(2)} kg</b> <small>now ≈ ${(r.w[i] * g).toFixed(2)} kg · volume ≈ ${r.vol[i].toFixed(2)} L</small></div><div><small>Plant health (${S.hSrc})</small><b>${Math.round(d.h[i] * 100)}%</b>${nd != null ? `<small>satellite NDVI here: ${nd.toFixed(2)}</small>` : ""}</div>
+    <div><small>Estimated weight at harvest</small><b>${r.w[i].toFixed(2)} kg</b> <small>now ≈ ${(r.w[i] * g).toFixed(2)} kg · volume ≈ ${r.vol[i].toFixed(2)} L</small></div><div><small>Plant health (${escapeHtml(S.hSrc)})</small><b>${Math.round(d.h[i] * 100)}%</b>${nd != null ? `<small>satellite NDVI here: ${nd.toFixed(2)}</small>` : ""}</div>
     <div><small>Suggested action</small>${d.h[i] < 0.55 ? "Inspect this spot: check moisture, roots and nutrition." : TIPS[S.model ? stageOf(S.dap) : "Vegetative"]}</div><div class="note2">Position and class are modelled estimates until measured by camera or drone.</div>`;
   pmQueue();
 }
@@ -174,11 +174,6 @@ function bindMap() {
     PM.scale = ns;
     pmQueue();
   }
-  cv.tabIndex = 0;
-  cv.setAttribute(
-    "aria-label",
-    "Plant map. Use arrows to pan, plus and minus to zoom, Enter to select nearest centre plant, Home to fit.",
-  );
   cv.onkeydown = (e) => {
     switch (e.key) {
       case "ArrowLeft":
@@ -310,7 +305,7 @@ function renderNdviInfo(state?: string) {
       : S.ndvi
         ? `<div class="sev-ok"><b>Measured: ${escapeHtml(S.ndvi.date)}</b><small>Mean NDVI ${sc[0]?.mean ?? "–"} · 10 m resolution</small></div>${sc
             .slice(1)
-            .map((x) => `<div><small>${escapeHtml(x.date)}</small><b>NDVI ${x.mean}</b></div>`)
+            .map((x) => `<div><small>${escapeHtml(x.date)}</small><b>NDVI ${escapeHtml(x.mean)}</b></div>`)
             .join("")}`
         : `<div class="sev-med"><b>Using simulated health</b><small>${escapeHtml(S.ndviErr || "No satellite data yet")}</small></div>`;
 }

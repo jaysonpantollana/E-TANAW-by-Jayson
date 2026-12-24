@@ -410,7 +410,8 @@ async function openField(id: string): Promise<boolean> {
     S.cur = meta;
     remember(id);
     S.rf = 1;
-    for (const x of S.data.x) S.rf = Math.max(S.rf, Math.abs(x));
+    for (let i = 0; i < S.data.x.length; i++)
+      S.rf = Math.max(S.rf, Math.abs(S.data.x[i]), Math.abs(S.data.y[i]));
     pmIndex();
     S.hSrc = "simulated";
     $("empty").hidden = true;
@@ -469,8 +470,7 @@ function recalc() {
   $("dap").max = String(S.max);
   if (S.dap < 0 || S.dap > S.max) S.dap = Math.min(S.todayIdx, S.max);
   $("dap").value = String(S.dap);
-  setGrowth(growth);
-  setStage(S.dap);
+  setGrowth(growth, S.dap);
   setSun(S.cur?.lat ?? 8, new Date(S.wx[S.dap].date));
   buildRegistry();
   redraw();
@@ -483,6 +483,11 @@ async function loadNdvi() {
   try {
     const j = await api<Satellite>("/api/ndvi/" + id);
     if (S.data !== data) return;
+    if (j.grid && (!Number.isInteger(j.n) || j.n < 2 || !Array.isArray(j.grid) ||
+        j.grid.length !== j.n || !j.grid.every((row) => Array.isArray(row) && row.length === j.n &&
+          row.every((value) => value === null || Number.isFinite(value))) || !Array.isArray(j.scenes))) {
+      throw new Error("Invalid satellite grid");
+    }
     S.ndvi = j.grid ? j : null;
     S.ndviErr = j.error;
     if (S.ndvi) {
@@ -822,7 +827,7 @@ function renderAll() {
     ],
     ["Prices & costs", "Editable assumptions anchored to PSA and Del Monte plantation data", "info"],
   ]
-    .map(([a, b2, s]) => `<div class="sev-${s}"><b>${a}</b><small>${b2}</small></div>`)
+    .map(([a, b2, s]) => `<div class="sev-${s}"><b>${a}</b><small>${escapeHtml(b2)}</small></div>`)
     .join("");
   $("zones").innerHTML = st.zones
     .map(
@@ -884,8 +889,8 @@ function redraw() {
   if (vis2("health")) {
     renderHealthSide();
     if (PM.sel >= 0) showPineapple(PM.sel);
+    else pmQueue();
     renderNdviInfo();
-    pmQueue();
   }
   if (vis2("market")) renderMarket();
 }
@@ -913,7 +918,7 @@ setPickHandler((i) => {
   const d = S.data,
     k = S.reg!.cls[i];
   $("inspect").innerHTML =
-    `<div style="border-left:6px solid ${CCOL[k]}"><b>Pineapple #${i} · Class ${CLS[k]}</b><small>${ZN[(d.x[i] > 0 ? 1 : 0) + (d.y[i] < 0 ? 2 : 0)]} zone</small></div><div><small>Est. weight at harvest</small><b>${S.reg!.w[i].toFixed(2)} kg · ${S.reg!.vol[i].toFixed(2)} L</b></div><div><small>Health (${S.hSrc})</small><b>${Math.round(d.h[i] * 100)}%</b></div>`;
+    `<div style="border-left:6px solid ${CCOL[k]}"><b>Pineapple #${i} · Class ${CLS[k]}</b><small>${ZN[(d.x[i] > 0 ? 1 : 0) + (d.y[i] < 0 ? 2 : 0)]} zone</small></div><div><small>Est. weight at harvest</small><b>${S.reg!.w[i].toFixed(2)} kg · ${S.reg!.vol[i].toFixed(2)} L</b></div><div><small>Health (${escapeHtml(S.hSrc)})</small><b>${Math.round(d.h[i] * 100)}%</b></div>`;
   showPineapple(i);
 });
 const dl = (name: string, text: string, type: string) => {

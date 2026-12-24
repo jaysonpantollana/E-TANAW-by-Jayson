@@ -167,7 +167,8 @@ export function validSetting(key: keyof Settings, value: number | string) {
   if (key === "plant" || key === "force")
     return (
       (key === "force" && value === "") ||
-      (/^\d{4}-\d{2}-\d{2}$/.test(String(value)) && Number.isFinite(Date.parse(String(value))))
+      (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+        Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value)
     );
   return (
     typeof value === "number" &&
@@ -288,9 +289,11 @@ const dateAt = (i: number) =>
 // ---- health (satellite NDVI when available), per-pineapple registry, stats ----
 function ndAt(u: number, v: number) {
   const g = S.ndvi!.grid,
-    n = S.ndvi!.n,
-    i0 = Math.floor(clamp(v, 0, n - 1.001)),
-    j0 = Math.floor(clamp(u, 0, n - 1.001)),
+    n = S.ndvi!.n;
+  u = clamp(u, 0, n - 1);
+  v = clamp(v, 0, n - 1);
+  const i0 = Math.min(Math.floor(v), n - 2),
+    j0 = Math.min(Math.floor(u), n - 2),
     fy = v - i0,
     fx = u - j0,
     c = [g[i0][j0], g[i0][j0 + 1], g[i0 + 1][j0], g[i0 + 1][j0 + 1]];

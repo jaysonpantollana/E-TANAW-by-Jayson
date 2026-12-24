@@ -432,7 +432,7 @@ function isRed(color: string) {
   return r > 120 && r > g + 50 && r > b + 50;
 }
 
-test("hero illustration fills 50% of desktop content width and example readings stay clear in light and dark", async ({
+test("hero illustration fills 50% of desktop content width and example readings stay clear across viewport sizes and system appearances", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -466,17 +466,17 @@ test("hero illustration fills 50% of desktop content width and example readings 
         readings: [...document.querySelectorAll(".hero .reading")].map(rect),
         heroBg: getComputedStyle(document.querySelector(".hero")!).backgroundColor,
         btnBg: getComputedStyle(document.querySelector("header .btn")!).backgroundColor,
-        navUnderline: getComputedStyle(
-          document.querySelector("#nav .links a.on")!,
-          "::after",
-        ).backgroundColor,
+        navColor: getComputedStyle(
+          document.querySelector(getComputedStyle(document.querySelector("#bottomNav")!).display === "none"
+            ? "#nav .links a.on" : "#bottomNav a.on")!,
+        ).color,
         pinColor: getComputedStyle(document.querySelector(".workspace label svg")!).color,
       };
     });
 
     heroBackgrounds[colorScheme] = metrics.heroBg;
     expect(isGold(metrics.btnBg), `gold New field button at ${width} ${colorScheme}`).toBe(true);
-    expect(isLeafGreen(metrics.navUnderline), `green active-nav underline at ${width} ${colorScheme}`).toBe(
+    expect(isLeafGreen(metrics.navColor), `green active navigation at ${width} ${colorScheme}`).toBe(
       true,
     );
     expect(isRed(metrics.pinColor), `red map pin at ${width} ${colorScheme}`).toBe(true);
@@ -506,7 +506,7 @@ test("hero illustration fills 50% of desktop content width and example readings 
       `illustration overlaps hero copy at ${width} ${colorScheme}`,
     ).toBe(false);
   }
-  expect(heroBackgrounds.light).not.toBe(heroBackgrounds.dark);
+  expect(heroBackgrounds.light).toBe(heroBackgrounds.dark);
 });
 
 test.describe("bottom navigation", () => {

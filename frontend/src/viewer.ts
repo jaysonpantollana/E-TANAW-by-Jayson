@@ -69,8 +69,9 @@ const vis = { plants: true, fruit: true, objects: true };
 export const setPickHandler = (f: PickHandler) => {
   pickCb = f;
 };
-export const setGrowth = (f: Growth) => {
+export const setGrowth = (f: Growth, day: number) => {
   growthFn = f;
+  vdap = day;
 };
 export function setStage(d: number) {
   vdap = d;
@@ -116,9 +117,9 @@ export async function loadTwin(url: string, plantsUrl: string, radius: number): 
   if (!response.ok) throw new Error(`Plant data unavailable (HTTP ${response.status})`);
   const d: { x: number[]; y: number[]; z: number[]; center_z: number } = await response.json();
   if (
-    !d.x?.length ||
-    d.y?.length !== d.x.length ||
-    d.z?.length !== d.x.length ||
+    !d?.x?.length ||
+    ![d.x, d.y, d.z].every((axis) => Array.isArray(axis) &&
+      axis.length === d.x.length && axis.every((value) => Number.isFinite(value) && Number.isFinite(Math.fround(value)))) ||
     !Number.isFinite(d.center_z)
   ) {
     throw new Error("The field has missing or incomplete plant positions.");

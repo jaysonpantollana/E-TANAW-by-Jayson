@@ -125,11 +125,41 @@ class WeatherValidation(TestCase):
         )
         self.assertEqual(422, r.status_code)
 
+    def test_rejects_invalid_date_horizon(self):
+        for plant in ("9999-12-31", "20250101"):
+            r = self.client.get("/api/weather", params={"lat": 0, "lon": 0, "plant": plant})
+            self.assertEqual(422, r.status_code)
+
+    def test_fully_observed_range_needs_only_archive(self):
+        data = {"daily": {"time": ["2020-01-01", "2020-01-02"], "temperature_2m_mean": [25, 26], "precipitation_sum": [1, 2]}}
+        with patch.object(main.fs, "_get", return_value=data) as get:
+            days = main.fs.weather_series(0, 0, "2020-01-01", horizon=1)
+        self.assertEqual(["obs", "obs"], [d["src"] for d in days])
+        self.assertEqual(1, get.call_count)
+
     def test_rejects_out_of_range_coordinates(self):
         r = self.client.get(
             "/api/weather", params={"lat": 100, "lon": 0, "plant": "2025-01-01"}
         )
         self.assertEqual(422, r.status_code)
+
+
+class WeatherCache(TestCase):
+    def test_cache_reuses_fresh_entries_and_evicts_lru(self):
+        with (
+            patch.object(main.fs, "_cache", {}),
+            patch.object(main.fs, "CACHE_MAX", 2),
+            patch.object(main.fs.requests, "get") as request,
+        ):
+            request.return_value.json.return_value = {"daily": {}}
+            for n in (1, 2, 1, 3, 1):
+                main.fs._get("https://example.test", {"n": n})
+            self.assertEqual(3, request.call_count)
+            self.assertEqual(2, len(main.fs._cache))
+            main.fs._get("https://example.test", {"n": 2})
+            self.assertEqual(4, request.call_count)
+            main.fs._get("https://example.test", {"n": 2}, ttl=0)
+            self.assertEqual(5, request.call_count)
 
 
 class NdviCache(TestCase):
@@ -156,6 +186,39 @@ class NdviCache(TestCase):
 class JobBookkeeping(TestCase):
     def setUp(self):
         self.client = TestClient(main.app)
+
+    def test_failed_build_removes_only_its_new_field(self):
+        fields = Path(self.enterContext(TemporaryDirectory()))
+        job = {"status": "running"}
+
+        def fail_build(lat, lon, radius, output, **kwargs):
+            Path(output).write_bytes(b"partial")
+            raise RuntimeError("build failed")
+
+        with (
+            patch.object(main, "FIELDS", fields),
+            patch.dict(main.JOBS, {"aaaaaaaa": job}, clear=True),
+            patch.object(main, "build_twin", side_effect=fail_build),
+        ):
+            main.run_job("aaaaaaaa", main.Req(lat=0, lon=0))
+            self.assertFalse((fields / "aaaaaaaa").exists())
+            self.assertEqual("error", main.JOBS["aaaaaaaa"]["status"])
+
+    def test_build_collision_preserves_existing_field(self):
+        fields = Path(self.enterContext(TemporaryDirectory()))
+        existing = fields / "aaaaaaaa"
+        existing.mkdir()
+        model = existing / "twin.glb"
+        model.write_bytes(b"existing field")
+        with (
+            patch.object(main, "FIELDS", fields),
+            patch.dict(main.JOBS, {"aaaaaaaa": {"status": "running"}}, clear=True),
+            patch.object(main, "build_twin") as build,
+        ):
+            main.run_job("aaaaaaaa", main.Req(lat=0, lon=0))
+            build.assert_not_called()
+            self.assertEqual(b"existing field", model.read_bytes())
+            self.assertEqual("error", main.JOBS["aaaaaaaa"]["status"])
 
     def test_rejects_when_at_capacity(self):
         with (

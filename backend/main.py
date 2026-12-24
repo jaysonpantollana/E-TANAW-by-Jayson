@@ -1,8 +1,11 @@
-from datetime import date
-import json, math, os, re, shutil, tempfile, threading, time, uuid
+from datetime import date, timedelta
+import json, math, os, re, shutil, sys, tempfile, threading, time, uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Vercel loads main:app from the backend service directory.
+if not __package__:
+    sys.path.insert(0, str(ROOT))
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.staticfiles import StaticFiles
@@ -82,9 +85,11 @@ def _prune_jobs():
 
 def run_job(jid: str, r: Req):
     job = JOBS[jid]
+    d = FIELDS / jid
+    created = False
     try:
-        d = FIELDS / jid
-        d.mkdir(exist_ok=True)
+        d.mkdir()
+        created = True
         stats = build_twin(
             r.lat,
             r.lon,
@@ -105,6 +110,8 @@ def run_job(jid: str, r: Req):
         _atomic_write(d / "meta.json", json.dumps(meta))
         job.update(status="done", progress=1, message="Done", field=meta)
     except Exception as ex:
+        if created:
+            shutil.rmtree(d, ignore_errors=True)
         job.update(status="error", message=f"{type(ex).__name__}: {ex}")
     finally:
         job["finished"] = time.time()
@@ -181,12 +188,16 @@ def weather(
     lon: float = Query(ge=-180, le=180),
     horizon: int = 720,
 ):
+    horizon = min(max(horizon, 60), 900)
     try:
-        date.fromisoformat(plant)
-    except ValueError:
-        raise HTTPException(422, "plant must be an ISO date (YYYY-MM-DD)")
+        start = date.fromisoformat(plant)
+        if start.isoformat() != plant:
+            raise ValueError("Noncanonical date")
+        start + timedelta(days=horizon)
+    except (ValueError, OverflowError):
+        raise HTTPException(422, "plant must be an ISO date (YYYY-MM-DD) with a valid weather horizon")
     try:
-        return {"days": fs.weather_series(lat, lon, plant, min(max(horizon, 60), 900))}
+        return {"days": fs.weather_series(lat, lon, plant, horizon)}
     except Exception as ex:
         raise _bad(ex)
 

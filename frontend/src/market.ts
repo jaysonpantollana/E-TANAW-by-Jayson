@@ -160,7 +160,7 @@ function renderMarketOut() {
   $("mkOut").innerHTML =
     `<div class="mkk"><div class="card kpi t-sun"><span>Total plantation cost</span><b class="num" data-roll="mk-cost">${peso(e.cost)}</b><small>${peso(e.cost / b.area)} per ha</small></div><div class="card kpi t-lime"><span>Projected revenue</span><b class="num" data-roll="mk-rev">${peso(e.rev)}</b><small>${fmt(b.totalKg / 1000, 1)} t sellable · ${fmt(b.totalKg / 1000 / b.area, 1)} t/ha</small></div>
     <div class="card kpi t-sky"><span>Net profit</span><b class="num" data-roll="mk-profit">${peso(e.profit)}</b><small>${peso(e.profit / b.area)} per ha</small></div><div class="card kpi t-coral"><span>ROI per crop cycle</span><b class="num" data-roll="mk-roi">${fmt(e.roi)}%</b><small>${cyc}-month cycle · ${fmt(ann)}% per year</small></div></div>
-    ${reality}<div class="card"><h3>Revenue by quality class <small>${fmt(b.area, 2)} ha · ${fmt(b.plants)} bearing plants (${S.hSrc})</small></h3>${stackRow(
+    ${reality}<div class="card"><h3>Revenue by quality class <small>${fmt(b.area, 2)} ha · ${fmt(b.plants)} bearing plants (${escapeHtml(S.hSrc)})</small></h3>${stackRow(
       b.kg.map((v, i) => v * b.price[i]),
       CCOL,
     )}

@@ -1,10 +1,12 @@
 """Real-data services: weather series (growth model input), nearby selling points (OSM), Sentinel-2 NDVI."""
 
-import datetime as dt, math, time
+import datetime as dt, math, threading, time
 import numpy as np, requests
 
 UA = {"User-Agent": "PineTwin/1.0"}
 _cache: dict = {}
+_cache_lock = threading.Lock()
+CACHE_MAX = 128
 OM_ARCHIVE, OM_FORECAST = (
     "https://archive-api.open-meteo.com/v1/archive",
     "https://api.open-meteo.com/v1/forecast",
@@ -16,13 +18,18 @@ NDVI_N, NDVI_MAX_SCENES = 40, 4
 
 def _get(url, params, ttl=6 * 3600):
     key = (url, tuple(sorted(params.items())))
-    hit = _cache.get(key)
-    if hit and time.time() - hit[0] < ttl:
-        return hit[1]
+    with _cache_lock:
+        hit = _cache.pop(key, None)
+        if hit and time.time() - hit[0] < ttl:
+            _cache[key] = hit
+            return hit[1]
     r = requests.get(url, params=params, headers=UA, timeout=45)
     r.raise_for_status()
     j = r.json()
-    _cache[key] = (time.time(), j)
+    with _cache_lock:
+        _cache[key] = (time.time(), j)
+        while len(_cache) > CACHE_MAX:
+            _cache.pop(next(iter(_cache)))
     return j
 
 
@@ -49,24 +56,26 @@ def weather_series(lat, lon, start_iso, horizon=720):
         for d, t, r in _daily_rows(j):
             if t is not None:
                 days[d] = (t, r or 0.0, "obs")
-    j = _get(OM_FORECAST, {**p, "past_days": 14, "forecast_days": 16})
-    for d, t, r in _daily_rows(j):
-        dd = dt.date.fromisoformat(d)
-        if t is not None and start <= dd <= end and d not in days:
-            days[d] = (t, r or 0.0, "obs" if dd <= today else "forecast")
-    cs, ce = today - dt.timedelta(days=3 * 365 + 8), today - dt.timedelta(days=8)
-    j = _get(
-        OM_ARCHIVE,
-        {**p, "start_date": cs.isoformat(), "end_date": ce.isoformat()},
-        ttl=24 * 3600,
-    )
+    if len(days) < horizon + 1:
+        j = _get(OM_FORECAST, {**p, "past_days": 14, "forecast_days": 16})
+        for d, t, r in _daily_rows(j):
+            dd = dt.date.fromisoformat(d)
+            if t is not None and start <= dd <= end and d not in days:
+                days[d] = (t, r or 0.0, "obs" if dd <= today else "forecast")
     clim: dict = {}
-    for d, t, r in _daily_rows(j):
-        if t is not None:
-            clim.setdefault(d[5:], []).append((t, r or 0.0))
-    out, d = [], start
-    while d <= end:
-        k = d.isoformat()
+    if len(days) < horizon + 1:
+        cs, ce = today - dt.timedelta(days=3 * 365 + 8), today - dt.timedelta(days=8)
+        j = _get(
+            OM_ARCHIVE,
+            {**p, "start_date": cs.isoformat(), "end_date": ce.isoformat()},
+            ttl=24 * 3600,
+        )
+        for d, t, r in _daily_rows(j):
+            if t is not None:
+                clim.setdefault(d[5:], []).append((t, r or 0.0))
+    out = []
+    for offset in range(horizon + 1):
+        k = (start + dt.timedelta(days=offset)).isoformat()
         if k in days:
             t, r, s = days[k]
         else:
@@ -77,7 +86,6 @@ def weather_series(lat, lon, start_iso, horizon=720):
                 "climate",
             )
         out.append({"date": k, "t": round(t, 2), "rain": round(r, 1), "src": s})
-        d += dt.timedelta(days=1)
     return out
 
 
