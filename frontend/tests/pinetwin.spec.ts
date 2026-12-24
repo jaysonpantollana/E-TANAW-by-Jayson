@@ -327,6 +327,15 @@ test("provider failure labels modelled data and keeps forecasts available", asyn
   await expect(page.locator("#weather")).toContainText(/unavailable/i);
 });
 
+test("invalid satellite observations retain simulated health", async ({ page }) => {
+  await page.route("**/api/ndvi/*", (route) => route.fulfill({ json: {
+    n: 2, date: "2026-11-10", grid: [[0.8], [0.6, 0.5]], scenes: [],
+  } }));
+  await page.goto("/#health");
+  await expect(page.locator("#ndviInfo")).toContainText("Invalid satellite grid");
+  await expect(page.locator("#ndviInfo")).toContainText("Using simulated health");
+});
+
 test("3D cameras, layers, snapshot and shared growth timeline work together", async ({ page }) => {
   test.setTimeout(90000);
   await page.setViewportSize({ width: 1024, height: 720 });

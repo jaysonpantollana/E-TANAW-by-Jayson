@@ -338,7 +338,7 @@ function renderFields() {
         .map(
           (
             f,
-          ) => `<div class="fcard ${S.cur?.id === f.id ? "on" : ""}"><span><b>${escapeHtml(f.name)}</b><small>${f.radius} m · ${f.buildings} buildings · ${f.trees} trees</small></span>
+          ) => `<div class="fcard ${S.cur?.id === f.id ? "on" : ""}"><span><b>${escapeHtml(f.name)}</b><small>${escapeHtml(f.radius)} m · ${escapeHtml(f.buildings)} buildings · ${escapeHtml(f.trees)} trees</small></span>
     <span><button class="btn deep" data-open="${escapeHtml(f.id)}">Open</button> <button class="btn line" aria-label="Delete ${escapeHtml(f.name)}" data-del="${escapeHtml(f.id)}">✕</button></span></div>`,
         )
         .join("")
@@ -483,9 +483,13 @@ async function loadNdvi() {
   try {
     const j = await api<Satellite>("/api/ndvi/" + id);
     if (S.data !== data) return;
-    if (j.grid && (!Number.isInteger(j.n) || j.n < 2 || !Array.isArray(j.grid) ||
-        j.grid.length !== j.n || !j.grid.every((row) => Array.isArray(row) && row.length === j.n &&
-          row.every((value) => value === null || Number.isFinite(value))) || !Array.isArray(j.scenes))) {
+    if (j.grid && (
+      !Number.isInteger(j.n) || j.n < 2 || !Array.isArray(j.grid) ||
+      j.grid.length !== j.n || !j.grid.every((row) =>
+        Array.isArray(row) && row.length === j.n &&
+        row.every((value) => value === null || Number.isFinite(value))) ||
+      !Array.isArray(j.scenes) || !j.scenes.every((scene) => scene && Number.isFinite(scene.mean))
+    )) {
       throw new Error("Invalid satellite grid");
     }
     S.ndvi = j.grid ? j : null;
