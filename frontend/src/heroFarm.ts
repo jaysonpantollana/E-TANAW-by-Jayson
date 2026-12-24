@@ -2,10 +2,28 @@
   const host = document.querySelector<HTMLElement>("#heroFarm");
   const home = document.querySelector<HTMLElement>("#home");
   if (!host || !home) return;
+  const figure = host.closest<HTMLElement>("figure");
+  const visibilityTarget = figure ?? host;
+  let heroVisible = false;
   let started = false;
   let finishIntro: (() => void) | undefined;
   let resumeAmbient: (() => void) | undefined;
   let pauseAmbient: (() => void) | undefined;
+
+  const isInViewport = () => {
+    if (home.hidden) return false;
+    const { top, right, bottom, left, width, height } = visibilityTarget.getBoundingClientRect();
+    return width > 0 && height > 0 && top < innerHeight && right > 0 && bottom > 0 && left < innerWidth;
+  };
+  heroVisible = isInViewport();
+  const visibility = "IntersectionObserver" in window
+    ? new IntersectionObserver(([entry]) => {
+        heroVisible = entry.isIntersecting;
+        if (heroVisible && !home.hidden) resumeAmbient?.();
+        else pauseAmbient?.();
+      })
+    : undefined;
+  visibility?.observe(visibilityTarget);
 
   async function load() {
     if (started || home!.hidden) return;
@@ -91,29 +109,62 @@
       const swayPeriod = 5000;
       const swayAmplitude = 0.035;
       const easeSway = (value: number) => value * value * (3 - 2 * value);
+      const readings = figure ? Array.from(figure.querySelectorAll<HTMLElement>(".reading")) : [];
+      let readingAnchors: Array<{ reading: HTMLElement; x: number; y: number; centerX: number; centerY: number }> = [];
+      const refreshReadingAnchors = () => {
+        if (!figure) return;
+        const centerX = host!.offsetLeft + host!.offsetWidth / 2;
+        const centerY = host!.offsetTop + host!.offsetHeight / 2;
+        readingAnchors = readings.map((reading) => {
+          return {
+            reading,
+            x: reading.offsetLeft + reading.offsetWidth / 2,
+            y: reading.offsetTop + reading.offsetHeight / 2,
+            centerX,
+            centerY,
+          };
+        });
+      };
+      const setReadingSway = (sway: number) => {
+        const angle = -sway;
+        const sin = Math.sin(angle);
+        const cos = Math.cos(angle);
+        readingAnchors.forEach(({ reading, x, y, centerX, centerY }) => {
+          const relativeX = x - centerX;
+          const relativeY = y - centerY;
+          const rotatedX = relativeX * cos - relativeY * sin + centerX;
+          const rotatedY = relativeX * sin + relativeY * cos + centerY;
+          reading.style.setProperty("translate", `${rotatedX - x}px ${rotatedY - y}px`);
+        });
+      };
       let ambientFrame = 0;
       let ambientRunning = false;
-      const cycleStarted = performance.now();
+      let ambientElapsed = 0;
+      let ambientStarted = 0;
       pauseAmbient = () => {
+        if (ambientRunning) ambientElapsed = (ambientElapsed + performance.now() - ambientStarted) % swayPeriod;
         ambientRunning = false;
         cancelAnimationFrame(ambientFrame);
-        scene.rotation.z = baseSceneRotation;
-        render();
       };
       resumeAmbient = () => {
-        if (reduced || ambientRunning || home!.hidden) return;
+        if (reduced || ambientRunning || home!.hidden || !heroVisible) return;
         ambientRunning = true;
+        ambientStarted = performance.now();
         const turn = (now: number) => {
-          if (!ambientRunning) return;
+          if (!ambientRunning || home!.hidden || !heroVisible) {
+            pauseAmbient?.();
+            return;
+          }
           // One five-second cycle starts at neutral, eases left, travels all
           // the way right, and settles back at the original rotation.
-          const phase = ((now - cycleStarted) % swayPeriod) / swayPeriod;
+          const phase = ((ambientElapsed + now - ambientStarted) % swayPeriod) / swayPeriod;
           const sway = phase < 0.25
             ? -swayAmplitude * easeSway(phase / 0.25)
             : phase < 0.75
               ? -swayAmplitude + swayAmplitude * 2 * easeSway((phase - 0.25) / 0.5)
               : swayAmplitude * (1 - easeSway((phase - 0.75) / 0.25));
           scene.rotation.z = baseSceneRotation + sway;
+          setReadingSway(sway);
           render();
           ambientFrame = requestAnimationFrame(turn);
         };
@@ -146,15 +197,16 @@
         host!.classList.add("model-ready");
         host!.closest("figure")?.classList.add("readings-live");
         fit();
-        const resizeObserver = new ResizeObserver(fit);
+        refreshReadingAnchors();
+        setReadingSway(0);
+        const resizeObserver = new ResizeObserver(() => {
+          fit();
+          refreshReadingAnchors();
+        });
         resizeObserver.observe(host!);
-        if (!reduced) {
-          host!.addEventListener("pointermove", (event) => {
-            const { left, width } = host!.getBoundingClientRect();
-            pose(((event.clientX - left) / width - 0.5) * 0.9, fittedZoom);
-          });
-          host!.addEventListener("pointerleave", () => pose(0, fittedZoom));
-        }
+        // The plantation sway is deliberately independent of pointer hover.
+        // Keeping the camera fixed lets the five-second cycle remain visible
+        // even when the pointer is over the model or moving across the page.
         resumeAmbient?.();
       }
       if (!overlay || home!.hidden) { dock(); return; }
@@ -198,9 +250,11 @@
     if (home.hidden) {
       finishIntro?.();
       pauseAmbient?.();
+    } else {
+      heroVisible = isInViewport();
+      void load();
+      resumeAmbient?.();
     }
-    else void load();
-    if (!home.hidden) resumeAmbient?.();
   });
   void load();
 }

@@ -361,24 +361,6 @@ async function createViewer() {
       }
     return tex(c, [3, 2]);
   })();
-  const NOISE = (() => {
-    const [c, g] = cnv(256, 256),
-      [s, sg] = cnv(48, 48),
-      im = sg.createImageData(48, 48);
-    for (let i = 0; i < im.data.length; i += 4) {
-      const v = Math.random() * 255;
-      im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
-      im.data[i + 3] = 255;
-    }
-    sg.putImageData(im, 0, 0);
-    g.imageSmoothingEnabled = true;
-    g.drawImage(s, 0, 0, 256, 256);
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(70, 70);
-    return t;
-  })();
-
   // ---- geometry: folded, tapered, UV-mapped leaves; barrel-shaped fruit; spiral crown ----
   function leafGeo(s: number, tilt: number) {
     const seg = 3,
@@ -597,8 +579,6 @@ async function createViewer() {
         o.geometry.computeVertexNormals();
         o.material = new THREE.MeshStandardMaterial({
           map: material.map,
-          bumpMap: NOISE,
-          bumpScale: 1.4,
           roughness: 1,
           metalness: 0,
         });

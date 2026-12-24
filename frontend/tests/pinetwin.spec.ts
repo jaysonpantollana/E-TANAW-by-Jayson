@@ -455,6 +455,37 @@ test("farm intro transitions the live model into the homepage and plays once per
   await expect(page.locator(".farm-intro")).toHaveCount(0);
 });
 
+test("hero sway runs without hover and pauses off-screen or off-route", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => sessionStorage.setItem("pinetwin-intro", "1"));
+  await page.goto("/");
+  await expect(page.locator("#heroFarm.model-ready canvas")).toBeVisible({ timeout: 20_000 });
+
+  const tagTranslation = () =>
+    page.locator("figure.readings-live .reading").first().evaluate((element) => (element as HTMLElement).style.translate);
+  await expect.poll(tagTranslation, { timeout: 5_000 }).not.toBe("0px 0px");
+  const moving = await tagTranslation();
+  await page.waitForTimeout(350);
+  expect(await tagTranslation()).not.toBe(moving);
+
+  await page.locator('#nav .links a[href="#dashboard"]').click();
+  await expect(page.locator("#dashboard")).toBeVisible();
+  const routePaused = await tagTranslation();
+  await page.waitForTimeout(350);
+  expect(await tagTranslation()).toBe(routePaused);
+
+  await page.locator('#nav .links a[href="#home"]').click();
+  await expect(page.locator("#home")).toBeVisible();
+  await expect.poll(tagTranslation, { timeout: 2_000 }).not.toBe(routePaused);
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(() => page.evaluate(() => document.querySelector(".hero")!.getBoundingClientRect().bottom <= 0)).toBe(true);
+  const offscreenPaused = await tagTranslation();
+  await page.waitForTimeout(350);
+  expect(await tagTranslation()).toBe(offscreenPaused);
+});
+
 test("hero model fills 50% of desktop content width and example readings stay clear across viewport sizes and system appearances", async ({
   page,
 }) => {
