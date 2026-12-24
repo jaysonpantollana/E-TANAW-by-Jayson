@@ -37,7 +37,6 @@ import {
   X,
 } from "lucide";
 import { $, $$ } from "./dom";
-import { initHowAccordion } from "./howAccordion";
 import { mountRibbons } from "./ribbons";
 import "./app";
 
@@ -164,8 +163,6 @@ bell.onclick = () => {
 $("new").onclick = () => {
   if (!$("fields").hidden) jump("q");
 };
-
-initHowAccordion();
 
 // Ribbon backdrop behind the workspace pages (everything except Home).
 // Slower than the reference scene so the backdrop drifts instead of flowing.

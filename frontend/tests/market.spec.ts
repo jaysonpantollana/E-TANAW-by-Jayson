@@ -384,3 +384,37 @@ test("the legend filters the candle series without removing the comparison lines
   await expect(ohlcName).toContainText("NCR");
   await expect(lines).toHaveCount(2);
 });
+
+test("the retail chart starts at All and supports local zoom and reset", async ({ page }) => {
+  await page.goto("/#market");
+  const chart = page.locator("#deskChart");
+  const plot = chart.locator("svg[tabindex='0']");
+  const candles = chart.locator(".desk-candle");
+  await expect(page.locator('#deskRange [data-days="0"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(plot).toBeVisible();
+  const initial = await candles.count();
+  expect(initial).toBeGreaterThan(2);
+  await chart.getByRole("button", { name: "Zoom in", exact: true }).click();
+  await expect.poll(() => candles.count()).toBeLessThan(initial);
+  await chart.getByRole("button", { name: "Reset zoom", exact: true }).click();
+  await expect(candles).toHaveCount(initial);
+  await plot.hover();
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, -120);
+  await expect.poll(() => candles.count()).toBeLessThan(initial);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+});
+
+test("dashboard and market price charts share the renderer but keep independent selections", async ({ page }) => {
+  await page.goto("/#dashboard");
+  const dashboard = page.locator("#dashPrice");
+  await expect(dashboard.locator(".desk-candle").first()).toBeVisible();
+  await dashboard.locator(".desk-filter").nth(1).click();
+  await expect(dashboard.locator(".desk-ohlc b")).toContainText("Region XII");
+  await page.evaluate(() => { location.hash = "market"; });
+  const marketChart = page.locator("#deskChart");
+  await expect(marketChart.locator(".desk-filter").first()).toHaveAttribute("aria-pressed", "true");
+  await expect(marketChart.locator(".desk-ohlc b")).toContainText("NCR");
+  await page.evaluate(() => { location.hash = "dashboard"; });
+  await expect(dashboard.locator(".desk-filter").nth(1)).toHaveAttribute("aria-pressed", "true");
+});

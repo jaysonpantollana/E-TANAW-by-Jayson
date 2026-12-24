@@ -54,12 +54,12 @@ body[data-page="home"] .workspace,
      so whatever sits behind the header is diffused into a soft wash. A
      faint vertical sheen and hairline top highlight keep the edge. */
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, #fff 22%, transparent);
+  border: 1px solid var(--glass-line);
   background:
-    linear-gradient(180deg, #ffffff2e, #ffffff0a 55%, #00000008),
+    linear-gradient(180deg, #ffffff05, transparent 55%, #00000008),
     color-mix(in srgb, var(--surface) 76%, transparent);
   box-shadow:
-    inset 0 1px 0 #ffffff59,
+    inset 0 1px 0 var(--glass-hi),
     inset 0 -1px 0 #00000014,
     0 10px 28px -14px #0000004d;
   -webkit-backdrop-filter: blur(30px) saturate(145%);
@@ -72,10 +72,10 @@ body[data-page="home"] .workspace,
 #fieldSel:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   background:
-    linear-gradient(180deg, #ffffff38, #ffffff12 55%, #00000007),
+    linear-gradient(180deg, #ffffff05, transparent 55%, #00000008),
     color-mix(in srgb, var(--surface) 84%, transparent);
   box-shadow:
-    inset 0 1px 0 #ffffff66,
+    inset 0 1px 0 var(--glass-hi),
     inset 0 -1px 0 #00000012,
     0 12px 30px -14px #0000004d;
 }

@@ -1,11 +1,26 @@
 import { $, escapeHtml } from "./dom";
 
-// The legend doubles as a filter: exactly one series is active at a time. The
-// key lets a fresh set of series reset the choice to the first one.
-let activeSeries = 0;
-let activeSeriesKey = "";
-let viewport: { start: number; count: number } | undefined;
-export function resetChartZoom() { viewport = undefined; }
+// Each chart owns its legend choice and date viewport independently.
+type ChartState = {
+  activeSeries: number;
+  seriesKey: string;
+  viewport?: { start: number; count: number };
+  drag?: { pointerId: number; clientX: number; start: number };
+};
+const states = new WeakMap<HTMLElement, ChartState>();
+
+function chartState(target: HTMLElement) {
+  let state = states.get(target);
+  if (!state) {
+    state = { activeSeries: 0, seriesKey: "" };
+    states.set(target, state);
+  }
+  return state;
+}
+
+export function resetChartZoom(target = $("deskChart")) {
+  chartState(target).viewport = undefined;
+}
 
 export type Point = { date: string; price: number };
 export type Series = { region: string; variety: string | null; points: Point[] };
@@ -51,25 +66,27 @@ export function renderChart(
   money: Intl.NumberFormat,
   monthly: boolean,
   label: string,
+  target = $("deskChart"),
 ) {
-  const target = $("deskChart");
+  const state = chartState(target);
+  const render = () => renderChart(fullSeries, money, monthly, label, target);
   const fullSeries = series;
   const allDates = [...new Set(series.flatMap((s) => s.points.map((p) => p.date)))].sort();
   if (!allDates.length) return;
   const seriesKey = series.map(seriesName).join("|");
-  if (seriesKey !== activeSeriesKey) {
-    activeSeriesKey = seriesKey;
-    activeSeries = 0;
-    resetChartZoom();
+  if (seriesKey !== state.seriesKey) {
+    state.seriesKey = seriesKey;
+    state.activeSeries = 0;
+    resetChartZoom(target);
   }
-  activeSeries = Math.min(Math.max(0, activeSeries), series.length - 1);
+  const activeSeries = state.activeSeries = Math.min(Math.max(0, state.activeSeries), series.length - 1);
   let active = series[activeSeries];
   if (!active.points.length) return;
   // PSA plots one series, so its axis, snapping and tooltip use only that
   // series' dates. Daily views keep the union so the series align.
   const fullDates = monthly ? active.points.map((p) => p.date).sort() : allDates;
-  const count = Math.min(viewport?.count ?? fullDates.length, fullDates.length);
-  const start = Math.min(viewport?.start ?? 0, fullDates.length - count);
+  const count = Math.min(state.viewport?.count ?? fullDates.length, fullDates.length);
+  const start = Math.min(state.viewport?.start ?? 0, fullDates.length - count);
   const dates = fullDates.slice(start, start + count);
   const from = dates[0];
   const to = dates.at(-1)!;
@@ -78,28 +95,37 @@ export function renderChart(
   }));
   active = series[activeSeries];
   // Daily comparisons may have missing observations in the zoomed window.
-  const latestActive = active.points.at(-1) ?? series.flatMap((s) => s.points).at(-1)!;
+  const latestActive = active.points.at(-1);
   const fullActive = fullSeries[activeSeries];
   const candleData = sequences(fullActive.points, monthly).flatMap((run) =>
     run.slice(1).map((point, i) => ({ date: point.date, open: run[i].price, close: point.price })),
   ).filter((c) => c.date >= from && c.date <= to);
   function zoom(factor: number, anchor: number) {
-    const nextCount = Math.min(fullDates.length, Math.max(Math.min(2, fullDates.length), Math.round(count * factor)));
+    const proposedCount = factor < 1 ? Math.floor(count * factor) : Math.ceil(count * factor);
+    const nextCount = Math.min(fullDates.length, Math.max(Math.min(2, fullDates.length), proposedCount));
     if (nextCount === count) return;
     const nextStart = Math.max(0, Math.min(fullDates.length - nextCount,
       Math.round(start + (count - nextCount) * anchor)));
-    viewport = { start: nextStart, count: nextCount };
-    renderChart(fullSeries, money, monthly, label);
+    state.viewport = nextCount === fullDates.length ? undefined : { start: nextStart, count: nextCount };
+    render();
   }
 
+  function pan(nextStart: number) {
+    const clamped = Math.max(0, Math.min(fullDates.length - count, nextStart));
+    if (clamped === start) return;
+    state.viewport = { start: clamped, count };
+    render();
+  }
+
+  const zoomed = count < fullDates.length;
+  target.classList.toggle("is-zoomed", zoomed);
   const cs = getComputedStyle(target);
   const W = Math.max(200, target.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) || 760);
-  const H = Math.round(Math.min(280, Math.max(210, W * 0.29)));
+  const H = Math.round(Math.min(target.id === "deskChart" ? 340 : 250, Math.max(210, W * 0.29)));
   // PSA (monthly) draws one series at a time, so scale to the selection and fill
   // the plot. Daily views compare every series, so they share one scale.
-  const prices = monthly
-    ? active.points.map((p) => p.price)
-    : series.flatMap((s) => s.points.map((p) => p.price));
+  const prices = (active.points.length && (monthly || candleData.length) ? [active] : series)
+    .flatMap((s) => s.points.map((p) => p.price));
   prices.push(...candleData.map((c) => c.open));
   const [min, max] = [Math.min(...prices), Math.max(...prices)];
   // Round ticks to familiar steps without rounding the underlying observations.
@@ -113,13 +139,16 @@ export function renderChart(
   // Price scale sits on the right, like a trading terminal, so the plot keeps
   // its full width on phones.
   const L = 12;
-  const tagLabel = money.format(latestActive.price);
+  const tagLabel = latestActive ? money.format(latestActive.price) : "";
   const R = Math.max(48, tagLabel.length * 7.2 + 18, ...tickLabels.map((v) => v.length * 7.2 + 18));
   const T = 16;
   const B = 34;
   const first = Date.parse(dates[0]);
   const duration = Date.parse(dates.at(-1)!) - first;
-  const x = (date: string) => L + (duration ? (Date.parse(date) - first) / duration : 0.5) * (W - L - R);
+  const plotWidth = Math.max(1, W - L - R);
+  const closestGap = dates.length > 1 ? Math.min(...dates.slice(1).map((date, i) => Date.parse(date) - Date.parse(dates[i]))) : 0;
+  const padding = duration ? Math.min(11, plotWidth * closestGap / duration * 0.325) : 0;
+  const x = (date: string) => L + padding + (duration ? (Date.parse(date) - first) / duration : 0.5) * (plotWidth - padding * 2);
   const y = (price: number) => T + ((hi - price) / (hi - lo)) * (H - T - B);
   const showYear = dates[0].slice(0, 4) !== dates.at(-1)!.slice(0, 4);
   const formatTick = monthly || duration > 365 * 86400000 ? monthYear : showYear ? fullDate : dayMonth;
@@ -146,15 +175,15 @@ export function renderChart(
   // The pinned price tag owns the right scale at its own height, so the tick
   // label it would cover is dropped rather than printed underneath it.
   const lastPoint = latestActive;
-  const lastPrev = active.points.at(-2);
-  const lastDir = !lastPrev || lastPoint.price >= lastPrev.price ? "up" : "down";
-  const lastY = y(lastPoint.price);
+  const lastPrev = lastPoint && fullActive.points[fullActive.points.indexOf(lastPoint) - 1];
+  const lastDir = !lastPrev || lastPoint!.price >= lastPrev.price ? "up" : "down";
+  const lastY = lastPoint ? y(lastPoint.price) : 0;
   const tagY = Math.min(H - B - 9, Math.max(T + 9, lastY));
   const grid = ticks
     .map((v, i) => {
       const gy = y(v);
       const label =
-        Math.abs(gy - tagY) < 11
+        lastPoint && Math.abs(gy - tagY) < 11
           ? ""
           : `<text x="${W - R + 8}" y="${gy}" text-anchor="start" dominant-baseline="middle">${tickLabels[i]}</text>`;
       return `<line x1="${L}" x2="${W - R}" y1="${gy}" y2="${gy}"/>${label}`;
@@ -197,10 +226,10 @@ export function renderChart(
       );
     })
     .join("");
-  const legend = series
+  const legend = fullSeries
     .map((s, i) => {
       const swatch = `<svg width="18" height="8" aria-hidden="true"><line class="desk-swatch" x1="0" y1="4" x2="18" y2="4" style="${lineStyle(s.styleIndex)}"/></svg>`;
-      return series.length > 1
+      return fullSeries.length > 1
         ? `<li><button type="button" class="desk-filter" data-series="${i}" aria-pressed="${i === activeSeries}">${swatch}${escapeHtml(seriesName(s))}</button></li>`
         : `<li>${swatch}${escapeHtml(seriesName(s))}</li>`;
     })
@@ -217,51 +246,55 @@ export function renderChart(
     : 24;
   const body = Math.min(22, slot * 0.65);
   const candles = `<g class="desk-candles">${candleData
-    .map((c, i) => {
+    .map((c) => {
       // Keep a doji visible without pushing it below its real price.
       const raw = Math.abs(y(c.close) - y(c.open));
       const height = Math.max(2, raw);
       const top = Math.min(y(c.open), y(c.close)) - (height - raw) / 2;
-      // Staggered grow-in from each candle's base (capped so a long daily
-      // series still settles fast); reduced-motion disables it in CSS.
-      const delay = Math.min(i * 14, 420);
-      return `<g class="desk-candle ${c.close >= c.open ? "up" : "down"}" data-date="${c.date}" style="animation-delay:${delay}ms"><rect x="${x(c.date) - body / 2}" y="${top}" width="${body}" height="${height}"/></g>`;
+      return `<g class="desk-candle ${c.close >= c.open ? "up" : "down"}" data-date="${c.date}"><rect x="${x(c.date) - body / 2}" y="${top}" width="${body}" height="${height}"/></g>`;
     })
     .join("")}</g>`;
+  const initialPrints = active.points
+    .filter((point) => !candleData.some((candle) => candle.date === point.date))
+    .map((point) => `<line class="desk-print" x1="${x(point.date) - body / 2}" x2="${x(point.date) + body / 2}" y1="${y(point.price)}" y2="${y(point.price)}" stroke="var(--chart-axis)" stroke-width="2"/>`)
+    .join("");
   target.classList.toggle("is-candles", candleData.length > 0);
 
   // The latest candle's figures, printed above the plot like a terminal header.
-  const latest = candleData.at(-1);
+  const latest = candleData.find((c) => c.date === latestActive?.date);
   const high = latest ? Math.max(latest.open, latest.close) : 0;
   const low = latest ? Math.min(latest.open, latest.close) : 0;
   const changePct = latest && latest.open ? ((latest.close - latest.open) / latest.open) * 100 : 0;
   const ohlc = latest
     ? `<div class="desk-ohlc"><b>${escapeHtml(seriesName(active))}</b><span>${escapeHtml(dateLabel(latest.date, monthly))}</span><dl><dt>O</dt><dd>${escapeHtml(money.format(latest.open))}</dd><dt>H</dt><dd>${escapeHtml(money.format(high))}</dd><dt>L</dt><dd>${escapeHtml(money.format(low))}</dd><dt>C</dt><dd>${escapeHtml(money.format(latest.close))}</dd></dl><strong class="${latest.close >= latest.open ? "up" : "down"}">${changePct >= 0 ? "+" : ""}${changePct.toFixed(2)}%</strong></div>`
-    : "";
+    : `<div class="desk-ohlc"><b>${escapeHtml(seriesName(active))}</b>${latestActive ? `<span>${escapeHtml(dateLabel(latestActive.date, monthly))}</span><dl><dt>C</dt><dd>${escapeHtml(money.format(latestActive.price))}</dd></dl>` : "<span>No report in this view</span>"}</div>`;
 
   // A price tag pinned to the current print on the right scale, kept inside
   // the plot and away from the tick label at its own height.
-  const lastLine = `<line class="desk-lastline" x1="${L}" x2="${W - R}" y1="${lastY}" y2="${lastY}"/>`;
-  const lastTag = `<g class="desk-last ${lastDir}"><rect x="${W - R + 4}" y="${tagY - 9}" width="${R - 8}" height="18" rx="9"/><text x="${W - R + 8}" y="${tagY}" dominant-baseline="middle">${escapeHtml(tagLabel)}</text></g>`;
+  const lastLine = lastPoint ? `<line class="desk-lastline" x1="${L}" x2="${W - R}" y1="${lastY}" y2="${lastY}"/>` : "";
+  const lastTag = lastPoint ? `<g class="desk-last ${lastDir}"><rect x="${W - R + 4}" y="${tagY - 9}" width="${R - 8}" height="18" rx="9"/><text x="${W - R + 8}" y="${tagY}" dominant-baseline="middle">${escapeHtml(tagLabel)}</text></g>` : "";
 
   const hadFocus = document.activeElement === target.querySelector("svg");
   const previousDate = hadFocus ? target.querySelector("svg")?.dataset.date : null;
-  target.innerHTML = `${ohlc}<div class="desk-zoom" role="group" aria-label="Chart zoom"><button type="button" data-zoom="out" aria-label="Zoom out" ${count === fullDates.length ? "disabled" : ""}>?</button><button type="button" data-zoom="in" aria-label="Zoom in" ${count <= 2 ? "disabled" : ""}>+</button><button type="button" data-zoom="reset" ${count === fullDates.length ? "disabled" : ""}>Reset zoom</button></div><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(label)}. Use arrow keys to read each report. Scroll to zoom." tabindex="0">
-      <g aria-hidden="true"><g class="desk-grid">${grid}${gridV}</g>${axisDates}<line class="desk-axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${area}${lines}${candles}${lastLine}${lastTag}</g>
-      <g class="desk-cursor" hidden><line y1="${T}" y2="${H - B}"/><g class="desk-dots"></g></g>
-    </svg><div class="desk-tip" hidden aria-hidden="true"></div><p id="deskReadout" class="desk-sr" aria-live="polite"></p><ul class="desk-legend">${legend}</ul>`;
+  const readoutId = target.id === "deskChart" ? "deskReadout" : `${target.id}-readout`;
+  const clipId = `${target.id}-plot-clip`;
+  target.innerHTML = `${ohlc}<div class="desk-zoom" role="group" aria-label="Chart zoom"><button type="button" data-zoom="out" aria-label="Zoom out" ${count === fullDates.length ? "disabled" : ""}>&minus;</button><button type="button" data-zoom="in" aria-label="Zoom in" ${count <= 2 ? "disabled" : ""}>+</button><button type="button" data-zoom="reset" ${count === fullDates.length ? "disabled" : ""}>Reset zoom</button></div><svg class="desk-plot" viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(label)}. Use arrow keys to read each report. Scroll to zoom. Drag to pan when zoomed. Use Shift with arrow keys to pan." tabindex="0">
+      <defs><clipPath id="${clipId}"><rect x="${L}" y="${T}" width="${plotWidth}" height="${H - T - B}"/></clipPath></defs>
+      <g aria-hidden="true"><g class="desk-grid">${grid}${gridV}</g>${axisDates}<line class="desk-axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/><g clip-path="url(#${clipId})">${area}${lines}${candleData.length ? initialPrints : ""}${candles}${lastLine}</g>${lastTag}</g>
+      <g class="desk-cursor" hidden><line y1="${T}" y2="${H - B}"/><g class="desk-dots" clip-path="url(#${clipId})"></g></g>
+    </svg><div class="desk-tip" hidden aria-hidden="true"></div><p id="${readoutId}" class="desk-sr" aria-live="polite"></p><ul class="desk-legend">${legend}</ul>`;
   const svg = target.querySelector("svg")!;
   const tip = target.querySelector<HTMLElement>(".desk-tip")!;
-  const readout = $("deskReadout");
+  const readout = target.querySelector<HTMLElement>(".desk-sr")!;
   const cursor = svg.querySelector<SVGGElement>(".desk-cursor")!;
   // The legend is the series filter: re-render, then keep focus on the same item.
   target.querySelectorAll<HTMLButtonElement>(".desk-filter").forEach((button) => {
     button.addEventListener("click", () => {
-      activeSeries = Number(button.dataset.series);
-      resetChartZoom();
-      renderChart(fullSeries, money, monthly, label);
+      state.activeSeries = Number(button.dataset.series);
+      resetChartZoom(target);
+      render();
       target
-        .querySelector<HTMLButtonElement>(`.desk-filter[data-series="${activeSeries}"]`)
+        .querySelector<HTMLButtonElement>(`.desk-filter[data-series="${state.activeSeries}"]`)
         ?.focus({ preventScroll: true });
     });
   });
@@ -361,25 +394,50 @@ export function renderChart(
   target.querySelectorAll<HTMLButtonElement>("[data-zoom]").forEach((button) => {
     button.onclick = () => {
       if (button.dataset.zoom === "reset") {
-        resetChartZoom();
-        renderChart(fullSeries, money, monthly, label);
+        resetChartZoom(target);
+        render();
       } else zoom(button.dataset.zoom === "in" ? 0.7 : 1.45, 0.5);
       target.querySelector<HTMLButtonElement>(`[data-zoom="${button.dataset.zoom}"]`)?.focus({ preventScroll: true });
     };
   });
   svg.addEventListener("wheel", (event) => {
+    if (!event.deltaY && !event.deltaX) return;
     event.preventDefault();
+    if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+      if (zoomed) pan(start + Math.sign(event.deltaX || event.deltaY) * Math.max(1, Math.floor(count / 8)));
+      return;
+    }
     const rect = svg.getBoundingClientRect();
     const vx = (event.clientX - rect.left) / rect.width * W;
     const anchor = count > 1 ? nearest(vx) / (count - 1) : 0.5;
     zoom(event.deltaY < 0 ? 0.8 : 1.3, anchor);
   }, { passive: false });
   let hideTimer = 0;
-  svg.addEventListener("pointermove", (event) => move(event.clientX));
+  svg.addEventListener("pointermove", (event) => { if (!state.drag) move(event.clientX); });
+  target.onpointermove = (event) => {
+    const drag = state.drag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const shift = Math.round((drag.clientX - event.clientX) / Math.max(1, svg.getBoundingClientRect().width * plotWidth / W) * (count - 1));
+    if (shift) pan(drag.start + shift);
+  };
+  const finishDrag = (event: PointerEvent) => {
+    if (state.drag?.pointerId !== event.pointerId) return;
+    state.drag = undefined;
+    target.classList.remove("is-panning");
+    if (target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
+  };
+  target.onpointerup = finishDrag;
+  target.onpointercancel = finishDrag;
+  target.onlostpointercapture = finishDrag;
   svg.addEventListener("pointerdown", (event) => {
     clearTimeout(hideTimer);
     if (event.pointerType === "touch") svg.setPointerCapture(event.pointerId);
     move(event.clientX);
+    if (zoomed && event.pointerType === "mouse" && event.button === 0) {
+      state.drag = { pointerId: event.pointerId, clientX: event.clientX, start };
+      target.classList.add("is-panning");
+      target.setPointerCapture(event.pointerId);
+    }
   });
   // A tap leaves no pointerleave behind, so the touch tooltip retires itself.
   svg.addEventListener("pointerup", (event) => {
@@ -393,7 +451,11 @@ export function renderChart(
   svg.addEventListener("focus", () => show(index));
   svg.addEventListener("keydown", (event) => {
     const keys: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
-    if (Object.hasOwn(keys, event.key)) {
+    if (event.shiftKey && Object.hasOwn(keys, event.key) && zoomed) {
+      pan(start + keys[event.key]);
+    } else if (event.key === "+" || event.key === "=") zoom(0.7, 0.5);
+    else if (event.key === "-" || event.key === "?") zoom(1.45, 0.5);
+    else if (Object.hasOwn(keys, event.key)) {
       show(Math.min(dates.length - 1, Math.max(0, index + keys[event.key])));
     } else if (event.key === "Home") show(0);
     else if (event.key === "End") show(dates.length - 1);

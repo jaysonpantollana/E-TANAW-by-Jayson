@@ -83,43 +83,28 @@
 .desk-chart {
   position: relative;
   isolation: isolate;
+  container: price-chart / inline-size;
+  min-width: 0;
   /* Comparison series: app accent, gold, muted violet, muted blue. */
   --s1: var(--accent);
   --s2: #f5c542;
   --s3: #cda1f6;
   --s4: #84bbf2;
-  /* The plot is a frosted instrument pane that follows the app theme:
-     mostly-opaque matte surface over a heavy blur, matching the twin
-     toolbar and field picker, so only a diffused wash of the card shows. */
-  --chart-surface-top: color-mix(in srgb, var(--surface) 78%, transparent);
-  --chart-surface: color-mix(in srgb, var(--surface) 64%, transparent);
-  --chart-grid: color-mix(in srgb, var(--ink) 13%, transparent);
+  /* A quiet chart surface so the price movement carries the visual weight. */
+  --chart-surface: color-mix(in srgb, var(--surface) 94%, transparent);
+  --chart-grid: color-mix(in srgb, var(--ink) 12%, transparent);
   --chart-axis: var(--muted);
   --chart-up: #2ee66b;
   --chart-down: #ff5252;
   --chart-on-tag: #07130c;
   --chart-cross: color-mix(in srgb, var(--ink) 55%, transparent);
-  padding: 1rem;
+  padding: clamp(0.75rem, 1.25vw, 1rem);
   border-radius: 1rem;
   border: 1px solid var(--glass-line);
-  background: linear-gradient(180deg, var(--chart-surface-top), var(--chart-surface));
-  box-shadow:
-    inset 0 1px 0 var(--glass-hi),
-    inset 0 -1px 0 color-mix(in srgb, var(--ink) 5%, transparent),
-    0 14px 36px -26px #00000059;
-  -webkit-backdrop-filter: blur(38px) saturate(145%);
-  backdrop-filter: blur(38px) saturate(145%);
-}
-.desk-chart::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    radial-gradient(90% 60% at 0% 0%, var(--glass-hi), transparent 62%),
-    radial-gradient(120% 70% at 100% 100%, #0000000d, transparent 60%);
+  background: var(--chart-surface);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+  -webkit-backdrop-filter: blur(30px) saturate(125%);
+  backdrop-filter: blur(30px) saturate(125%);
 }
 .desk-chart > svg {
   display: block;
@@ -127,6 +112,13 @@
   height: auto;
   cursor: crosshair;
   touch-action: pan-y;
+  user-select: none;
+}
+.desk-chart.is-zoomed > svg {
+  cursor: grab;
+}
+.desk-chart.is-panning > svg {
+  cursor: grabbing;
 }
 .desk-chart > svg:focus-visible {
   outline: 3px solid var(--accent);
@@ -138,7 +130,7 @@
   vector-effect: non-scaling-stroke;
 }
 .desk-chart > svg text {
-  font-size: 11px;
+  font-size: 12px;
   fill: var(--chart-axis);
   font-variant-numeric: tabular-nums;
 }
@@ -155,21 +147,7 @@
 .desk-chart.is-candles :is(.desk-line, .desk-dot, .desk-tick, .desk-area) {
   display: none;
 }
-/* Each candle grows from its own base, staggered by an inline
-   animation-delay (capped in marketChart.ts). Critically damped feel:
-   a short ease-out with no overshoot, so the field settles instead of
-   bouncing. transform-box makes the origin the candle's own box. */
-.desk-candle {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: desk-candle-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes desk-candle-in {
-  from {
-    opacity: 0;
-    transform: scaleY(0.15);
-  }
-}
+/* Render the observed candle immediately, including during zoom and pan. */
 .desk-lastline {
   stroke: color-mix(in srgb, var(--ink) 22%, transparent);
   stroke-width: 1;
@@ -192,8 +170,7 @@
   fill: currentColor;
   stroke: none;
 }
-/* Immediate 1:1 feedback for the candle under the cursor/keyboard focus.
-   Stroke only: a transform here would fight the grow-in animation fill. */
+/* Preserve the candle geometry while emphasizing the hovered report. */
 .desk-candle.is-hovered rect {
   stroke: var(--ink);
   stroke-width: 0.8;
@@ -207,32 +184,33 @@
 .desk-chart > svg .desk-last text {
   fill: var(--chart-on-tag);
   font-weight: 650;
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 .desk-ohlc {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.9rem;
-  padding: 0 0 0.75rem;
-  font-size: 0.8125rem;
+  gap: 0.375rem 0.875rem;
+  padding: 0 0 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
   color: var(--muted);
 }
 .desk-ohlc > b {
   color: var(--ink);
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 650;
   letter-spacing: -0.01em;
 }
 .desk-ohlc dl {
   display: flex;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: 0.35rem;
   margin: 0;
 }
 .desk-ohlc dt {
-  font-size: 10px;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: var(--muted);
   letter-spacing: 0.02em;
@@ -240,12 +218,16 @@
 .desk-ohlc dd {
   margin: 0;
   color: var(--ink);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+.desk-ohlc dd + dt {
+  margin-left: 0.35rem;
 }
 .desk-ohlc strong {
   margin-left: auto;
-  padding: 0.125rem 0.5rem;
+  padding: 0.25rem 0.625rem;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -284,11 +266,11 @@
   padding: 0.5rem 0.75rem;
   border-radius: 0.75rem;
   background:
-    linear-gradient(180deg, #ffffff2e, #ffffff0a 55%, #00000008),
+    linear-gradient(180deg, #ffffff05, transparent 55%, #00000008),
     color-mix(in srgb, var(--surface) 74%, transparent);
-  border: 1px solid color-mix(in srgb, #fff 22%, transparent);
+  border: 1px solid var(--glass-line);
   box-shadow:
-    inset 0 1px 0 #ffffff59,
+    inset 0 1px 0 var(--glass-hi),
     inset 0 -1px 0 #00000014,
     0 10px 28px -18px #0000004d;
   -webkit-backdrop-filter: blur(30px) saturate(145%);
@@ -439,8 +421,8 @@
 .desk-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  margin: 0.75rem 0 0;
+  gap: 0.375rem 1rem;
+  margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
   font-size: 0.8125rem;
@@ -459,15 +441,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
-  margin: -0.25rem -0.5rem;
+  padding: 0.375rem 0.625rem;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 0.5rem;
   font: inherit;
   color: var(--muted);
   cursor: pointer;
-  min-height: 32px;
+  min-height: 36px;
   max-width: 100%;
   text-align: left;
 }
@@ -498,7 +479,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-@container (max-width:28rem) {
+@container price-chart (max-width: 28rem) {
   .desk-legend {
     font-size: 0.75rem;
     gap: 0.25rem 0.75rem;
@@ -509,14 +490,30 @@
   .desk-filter {
     white-space: normal;
   }
+  .desk-ohlc {
+    font-size: 0.8125rem;
+    gap: 0.375rem 0.75rem;
+  }
+  .desk-ohlc > b {
+    font-size: 0.9375rem;
+  }
   .desk-ohlc dl {
     flex: 1 1 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 0.25rem 0.5rem;
+  }
+  .desk-ohlc dd {
+    font-size: 0.8125rem;
+  }
+  .desk-ohlc dd + dt {
+    margin-left: 0;
   }
   .desk-ohlc strong {
     margin-left: 0;
   }
+}
+@container (max-width:28rem) {
   .desk select {
     font-size: 1rem;
     width: 100%;
@@ -580,28 +577,18 @@
     min-height: 44px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .desk-candle {
-    animation: none;
-  }
-}
 @media (prefers-reduced-transparency: reduce) {
   .desk-chart,
   .desk-tip {
     background: var(--surface);
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
-  }
-  .desk-chart::before {
-    display: none;
   }
 }
 @supports not (backdrop-filter: blur(1px)) {
   .desk-chart,
   .desk-tip {
     background: var(--surface);
-  }
-  .desk-chart::before {
-    display: none;
   }
 }
 @media (prefers-contrast: more) {
@@ -624,9 +611,6 @@
     background: Canvas;
     border-color: CanvasText;
     backdrop-filter: none;
-  }
-  .desk-chart::before {
-    display: none;
   }
   .desk-chart > svg text {
     fill: CanvasText;
@@ -722,19 +706,50 @@
 
 .desk-zoom {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  gap: 0.35rem;
-  margin-block: 0.25rem;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.375rem 0 0.5rem;
 }
 .desk-zoom button {
-  padding: 0.25rem 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.375rem;
+  min-height: 2.375rem;
+  padding: 0.25rem 0.75rem;
   border: 1px solid var(--glass-line);
-  border-radius: 0.4rem;
-  background: var(--surface);
+  border-radius: 0.5rem;
+  background: transparent;
   color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 550;
+  line-height: 1;
   cursor: pointer;
 }
+.desk-zoom button:is([data-zoom="in"], [data-zoom="out"]) {
+  padding-inline: 0.375rem;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.desk-zoom button:not(:disabled):hover {
+  color: var(--ink);
+  background: var(--soft);
+  border-color: var(--line);
+}
+.desk-zoom button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .desk-zoom button:disabled {
-  opacity: 0.4;
+  opacity: 0.5;
+  color: var(--muted);
   cursor: default;
+}
+@media (pointer: coarse) {
+  .desk-zoom button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }

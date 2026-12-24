@@ -525,7 +525,7 @@ test.describe("bottom navigation", () => {
   });
 });
 
-test("how it works collapses into a phone accordion and reopens on desktop", async ({ page }) => {
+test("how it works is an exclusive accordion on phone and desktop", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
   await expect(page.locator("#dashTitle")).toContainText("Eborda");
@@ -537,5 +537,42 @@ test("how it works collapses into a phone accordion and reopens on desktop", asy
   await expect(steps.nth(1)).toHaveAttribute("open", "");
   await expect(steps.nth(1).locator("p")).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (let i = 0; i < 3; i++) await expect(steps.nth(i)).toHaveAttribute("open", "");
+  await expect(steps.nth(1)).toHaveAttribute("open", "");
+  await steps.nth(2).locator("summary").click();
+  await expect(steps.nth(1)).not.toHaveAttribute("open", "");
+  await expect(steps.nth(2)).toHaveAttribute("open", "");
+});
+
+test("dashboard retail chart keeps its own zoom and market selection", async ({ page }) => {
+  const history = {
+    currency: "PHP",
+    unit: "kg",
+    series: ["Hawaiian", "Formosa"].map((variety, index) => ({
+      region: "NCR",
+      variety,
+      points: Array.from({ length: 14 }, (_, i) => ({
+        date: new Date(Date.UTC(2025, 11, i + 1)).toISOString().slice(0, 10),
+        price: 50 + index * 8 + (i % 4) * 2,
+      })),
+    })),
+  };
+  await page.route("**/api/pineapple-history?days=0", (route) => route.fulfill({ json: history }));
+  await page.goto("/#dashboard");
+  const chart = page.locator("#dashPrice");
+  await expect(chart.locator(".desk-candle")).toHaveCount(13);
+  await expect(chart.locator(".desk-last")).toBeVisible();
+  await chart.getByRole("button", { name: /Formosa/i }).click();
+  await chart.getByRole("button", { name: "Zoom in" }).click();
+  await expect(chart.getByRole("button", { name: "Reset zoom" })).toBeEnabled();
+  const zoomed = await chart.locator(".desk-candle").count();
+  expect(zoomed).toBeLessThan(13);
+  await page.locator('#nav .links a[href="#market"]').click();
+  const market = page.locator("#deskChart");
+  await expect(market.locator(".desk-candle")).toHaveCount(13);
+  await expect(market.getByRole("button", { name: /Hawaiian/i })).toHaveAttribute("aria-pressed", "true");
+  await page.locator('#nav .links a[href="#dashboard"]').click();
+  await expect(chart.getByRole("button", { name: /Formosa/i })).toHaveAttribute("aria-pressed", "true");
+  await expect(chart.locator(".desk-candle")).toHaveCount(zoomed);
+  await chart.getByRole("button", { name: "Reset zoom" }).click();
+  await expect(chart.locator(".desk-candle")).toHaveCount(13);
 });

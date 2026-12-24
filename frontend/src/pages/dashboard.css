@@ -501,30 +501,13 @@
   }
 }
 
-/* Price pulse: a compact candle strip that keeps market tracking on the
-   dashboard, matching the glass instrument on Market & ROI. */
+/* Retail price chart shares the market chart's axes, interactions and material.
+   The outer dashboard card owns the surface so the chart does not add a second
+   border or blur underneath its header. */
 #dashboard .price-pulse {
   margin-top: var(--gap);
-  --chart-up: #2ee66b;
-  --chart-down: #ff5252;
-  --chart-axis: var(--muted);
-  --chart-on-tag: #07130c;
-  /* Frosted instrument pane, matching the Market & ROI chart pane:
-     mostly-opaque matte surface over a heavy blur. */
-  --chart-surface-top: color-mix(in srgb, var(--surface) 78%, transparent);
-  --chart-surface: color-mix(in srgb, var(--surface) 64%, transparent);
+  min-width: 0;
   padding: 1rem;
-  border-radius: 1rem;
-  border: 1px solid var(--glass-line);
-  position: relative;
-  isolation: isolate;
-  background: linear-gradient(180deg, var(--chart-surface-top), var(--chart-surface));
-  box-shadow:
-    inset 0 1px 0 var(--glass-hi),
-    inset 0 -1px 0 color-mix(in srgb, var(--ink) 5%, transparent),
-    0 14px 36px -26px #00000059;
-  -webkit-backdrop-filter: blur(38px) saturate(145%);
-  backdrop-filter: blur(38px) saturate(145%);
 }
 #dashboard .price-pulse .pp-head {
   display: flex;
@@ -545,141 +528,16 @@
 #dashboard .price-pulse .pp-head a:hover {
   text-decoration: underline;
 }
-#dashboard .price-pulse .pp-top {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.9rem;
-  margin-bottom: 0.6rem;
+#dashboard .price-pulse #dashPrice.desk-chart {
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-#dashboard .price-pulse .pp-name {
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-#dashboard .price-pulse .pp-top strong {
-  font-size: 1.55rem;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-#dashboard .price-pulse .pp-top strong small {
-  margin-left: 0.15rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--muted);
-}
-#dashboard .price-pulse .pp-change {
-  margin-left: auto;
-  padding: 0.2rem 0.55rem;
-  border-radius: 1rem;
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-#dashboard .price-pulse .pp-change.up {
-  color: var(--chart-up);
-  background: color-mix(in srgb, var(--chart-up) 12%, transparent);
-}
-#dashboard .price-pulse .pp-change.down {
-  color: var(--chart-down);
-  background: color-mix(in srgb, var(--chart-down) 12%, transparent);
-}
-/* O/H/L/C for the latest candle, like the Market & ROI OHLC header. */
-#dashboard .price-pulse .pp-ohlc {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  margin-left: auto;
-  font-size: 0.72rem;
-  font-weight: 550;
-  letter-spacing: 0.02em;
-  color: var(--muted);
-}
-#dashboard .price-pulse .pp-ohlc span {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.25rem;
-}
-#dashboard .price-pulse .pp-ohlc b {
-  color: var(--ink);
-  font-size: 0.78rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-#dashboard .price-pulse svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: hidden;
-}
-#dashboard .price-pulse rect.up {
-  fill: var(--chart-up);
-}
-#dashboard .price-pulse rect.down {
-  fill: var(--chart-down);
-}
-/* Staggered grow-in for the spark candles, matching the Market chart. */
-#dashboard .price-pulse .pp-candle {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: pp-candle-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes pp-candle-in {
-  from {
-    opacity: 0;
-    transform: scaleY(0.15);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #dashboard .price-pulse .pp-candle {
-    animation: none;
-  }
-}
-#dashboard .price-pulse text.axis {
-  fill: var(--chart-axis);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-}
-#dashboard .price-pulse .last.up rect {
-  fill: var(--chart-up);
-}
-#dashboard .price-pulse .last.down rect {
-  fill: var(--chart-down);
-}
-#dashboard .price-pulse .last text {
-  fill: var(--chart-on-tag);
-  font-size: 10px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-#dashboard .price-pulse .pp-foot {
-  margin-top: 0.5rem;
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-/* Sheen over the pane, like the Market chart's frosted pane. */
-#dashboard .price-pulse::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    radial-gradient(90% 60% at 0% 0%, var(--glass-hi), transparent 62%),
-    radial-gradient(120% 70% at 100% 100%, #0000000d, transparent 60%);
-  z-index: -1;
-}
-/* Solid surface when transparency is reduced; keep the pane readable. */
-@media (prefers-reduced-transparency: reduce) {
-  #dashboard .price-pulse {
-    background: var(--surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  #dashboard .price-pulse::before {
-    display: none;
-  }
-}
-@media (prefers-contrast: more) {
-  #dashboard .price-pulse {
-    --chart-axis: var(--ink);
-  }
+#dashboard .price-pulse #dashPrice.desk-chart::before {
+  display: none;
 }

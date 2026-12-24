@@ -5,7 +5,7 @@
 :root {
   --glass: color-mix(in srgb, var(--surface) 64%, transparent);
   --glass-line: #ffffff14;
-  --glass-hi: #ffffff1a;
+  --glass-hi: #ffffff05;
   --glass-shadow:
     0 1px 2px #00000059,
     0 18px 46px -26px #000000b3;
