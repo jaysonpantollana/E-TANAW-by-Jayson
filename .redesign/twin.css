@@ -8,12 +8,9 @@
    Every rule is scoped under #twin. */
 
 #twin .grid3 {
-  display: grid;
   grid-template-columns: 14.5rem minmax(0, 1fr) 19rem;
   grid-template-rows: minmax(0, 1fr);
-  gap: var(--gap);
   height: max(40rem, var(--canvas-height));
-  align-items: stretch;
 }
 
 /* ---- center: the 3D viewer is the hero ---- */

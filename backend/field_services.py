@@ -10,6 +10,8 @@ OM_ARCHIVE, OM_FORECAST = (
     "https://api.open-meteo.com/v1/forecast",
 )
 DAILY = "temperature_2m_mean,precipitation_sum"
+NEARBY_KM = 60
+NDVI_N, NDVI_MAX_SCENES = 40, 4
 
 
 def _get(url, params, ttl=6 * 3600):
@@ -96,9 +98,9 @@ def _hav(la1, lo1, la2, lo2):
     return 12742 * math.asin(math.sqrt(a))
 
 
-def nearby_places(lat, lon, km=60):
+def nearby_places(lat, lon):
     """Markets, wholesalers and fruit processors/packers from OpenStreetMap near the field."""
-    r = km * 1000
+    r = NEARBY_KM * 1000
     a = f"(around:{r},{lat},{lon})"
     q = f'[out:json][timeout:40];(nwr["amenity"="marketplace"]{a};nwr["shop"="wholesale"]{a};nwr["name"~"Del Monte|Dole|cannery|fruit|packing|pineapple",i]["amenity"!~"restaurant|cafe|fast_food"]{a};);out center 120;'
     els = []
@@ -144,7 +146,7 @@ def nearby_places(lat, lon, km=60):
     return sorted(res, key=lambda x: x["km"])[:15]
 
 
-def ndvi(lat, lon, radius_m, n=40, max_scenes=4):
+def ndvi(lat, lon, radius_m):
     """Real crop vigour from Sentinel-2 L2A (10 m): NDVI grid of the latest clear scene + recent scene means."""
     try:
         from pystac_client import Client
@@ -157,7 +159,7 @@ def ndvi(lat, lon, radius_m, n=40, max_scenes=4):
             "scenes": [],
             "grid": None,
             "date": None,
-            "n": n,
+            "n": NDVI_N,
             "radius": radius_m,
             "error": "Satellite NDVI is not available in this deployment (install rasterio, pyproj and pystac-client)",
         }
@@ -183,7 +185,7 @@ def ndvi(lat, lon, radius_m, n=40, max_scenes=4):
         GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", AWS_NO_SIGN_REQUEST="YES"
     ):
         for it in items:
-            if len(scenes) >= max_scenes:
+            if len(scenes) >= NDVI_MAX_SCENES:
                 break
             try:
                 tr = Transformer.from_crs(
@@ -198,7 +200,7 @@ def ndvi(lat, lon, radius_m, n=40, max_scenes=4):
                         return src.read(
                             1,
                             window=from_bounds(*bounds, transform=src.transform),
-                            out_shape=(n, n),
+                            out_shape=(NDVI_N, NDVI_N),
                             resampling=rs,
                             boundless=True,
                             fill_value=0,
@@ -237,7 +239,7 @@ def ndvi(lat, lon, radius_m, n=40, max_scenes=4):
         "scenes": scenes,
         "grid": grid,
         "date": gdate,
-        "n": n,
+        "n": NDVI_N,
         "radius": radius_m,
         "error": None if grid else "No clear Sentinel-2 scene in the last 90 days",
     }

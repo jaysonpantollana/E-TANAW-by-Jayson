@@ -30,8 +30,6 @@ lands, which is why they are audited now.
 | Candle down | `.desk-candle.down rect` | `#b3372c` | GL | 5.79 | 3 | PASS |
 | Up vs down, as a pair | `.desk-candle rect` | `#157a45` vs `#b3372c` | — | 1.12 | 3 | **FAIL** C2 |
 | Candles, dark | `.desk-candle rect` | `#5fd394` / `#ff8a80` | GD | 10.02 / 8.21 | 3 | PASS |
-| Last tag text, current | `.desk-chart > svg .desk-last text` | `#06131f` | `#157a45` | 3.48 | 4.5 | **FAIL** C3 |
-| Last tag text, current | same | `#06131f` | `#b3372c` | 3.12 | 4.5 | **FAIL** C3 |
 | Last tag text, token | `var(--chart-on-tag)` | `#fff` | `#157a45` / `#b3372c` | 5.38 / 6.00 | 4.5 | PASS |
 | Last tag text, dark | `var(--chart-on-tag)` | `#07130c` | `#5fd394` / `#ff8a80` | 10.14 / 8.31 | 4.5 | PASS |
 | Legend | `.desk-legend` | `#5f5f5a` | GL | 6.20 | 4.5 | PASS |
@@ -53,8 +51,8 @@ Keep `#a8a8a2` for dark (7.84 on GD, still 6.0 on `#2a2a2a`).
 fills are 1.12:1 against each other and collapse to the same color under deuteranopia and in forced
 colors (WCAG 1.4.1). Fix: encode shape as well as color.
 ```css
-.desk-candle.up rect   { fill: none; stroke: var(--chart-up); stroke-width: 1.5; }
-.desk-candle.down rect { fill: var(--chart-down); stroke: var(--chart-down); stroke-width: 1; }
+.desk-candle.up rect   { fill: var(--chart-up); stroke: var(--chart-up); stroke-width: 1; }
+.desk-candle.down rect { fill: none; stroke: var(--chart-down); stroke-width: 1.5; }
 ```
 Keep body width ≥ 4px so the hollow body reads (see C7). The `+`/`−` in the change capsule already
 gives the text equivalent for the latest candle.
@@ -107,9 +105,9 @@ readout.textContent = latest && date === latest.date
 ```
 Alternative: drop `aria-hidden` from `.desk-ohlc` and give it `role="group" aria-label="Latest report"`.
 
-**K3 [should] `#deskReadout`.** `aria-live="polite"` without `aria-atomic`; each key replaces fragments
-of text, so some screen readers announce only the changed node. Fix: add `aria-atomic="true"` (and
-`role="status"`), and keep the existing `index === next` guard so held arrow keys don't queue duplicates.
+**K3 [should] `#deskReadout`.** Each key replaces fragments of text, so some screen readers announce
+only the changed node. Fix: add `role="status"` (it already implies `aria-live="polite"` and
+`aria-atomic="true"`), and keep the existing `index === next` guard so held arrow keys don't queue duplicates.
 
 **K4 [should] `.desk-cursor`.** The crosshair and dots are visual duplicates of the readout but are not
 hidden from AT (dots are empty `<circle>`s, harmless but noisy in some tree views). Fix:
@@ -121,7 +119,7 @@ dash patterns. Fix: give dots the series dash, e.g. `style="fill:var(--s2);strok
 
 **K6 [should] `.desk-legend` in candle mode.** The single legend swatch is the line color, but candles
 are drawn in `--chart-up` / `--chart-down`, so the key is wrong for both sighted and AT users.
-Fix: when `candleData.length`, render two 6×10 rects (hollow up, solid down) instead of the 18×8 line
+Fix: when `candleData.length`, render two 6×10 rects (solid up, hollow down) instead of the 18×8 line
 and label the item `"…"` unchanged (no copy change; the shape carries the meaning).
 
 **K7 [pass] `.desk-tip`.** `aria-hidden="true"` + a live-region mirror is the right pattern; no duplicate
@@ -139,25 +137,9 @@ child is the ~2.4rem OHLC header, so the tooltip covers the figures it explains.
 tip.style.top = `${svg.offsetTop + 8}px`;
 ```
 
-**P3 [should] Touch tooltip never dismisses.** `pointerleave` is ignored for touch
-(`marketChart.ts:252`) and there is no `pointerup` or outside handler, so the tip stays until a
-`pointercancel`. Fix:
-```ts
-let hideTimer = 0;
-svg.addEventListener("pointerup", (e) => {
-  if (e.pointerType !== "touch") return;
-  clearTimeout(hideTimer);
-  hideTimer = window.setTimeout(() => show(null), 2500);
-});
-document.addEventListener("pointerdown", (e) => {
-  if (!svg.contains(e.target as Node)) show(null);
-});
-```
-Clear the timer on the next `pointerdown`.
-
 **P4 [should] 44px targets.** `.seg button { min-height: 2.25rem }` = 36px and `.desk select` ≈ 2.3rem on a
 fine pointer; 2.75rem is only applied under `(pointer: coarse)` and the 28rem container. Fix: set
-`min-height: 2.75rem` unconditionally on `.seg button` and `.desk select`, and confirm `#deskRefresh`
+`min-height: 2.75rem` unconditionally on `.seg button`, `.desk select` and `.desk-filter`, and confirm `#deskRefresh`
 is ≥ 44×44. The plot itself is one large target, so it passes.
 
 **P5 [pass] `.desk-chart > svg`.** `touch-action: pan-y` lets vertical scroll through while horizontal
@@ -221,29 +203,14 @@ Axis text already becomes `--ink` through the global `--muted: var(--ink)`.
 **R3 [blocker] `forced-colors: active`.** `fill`, `stroke`, `background-color` and `box-shadow` are all
 forced, so up and down candles become identical `CanvasText` and the last-price tag becomes
 `CanvasText` text on a `CanvasText` rect (invisible). The inner highlight and sheen also disappear.
-Fix with system colors:
-```css
-@media (forced-colors: active) {
-  .desk-chart > svg { background: Canvas; border-color: CanvasText; }
-  .desk-candle.up rect   { fill: Canvas; stroke: CanvasText; stroke-width: 1.5; }
-  .desk-candle.down rect { fill: CanvasText; stroke: CanvasText; }
-  .desk-last rect { fill: CanvasText; stroke: CanvasText; }
-  .desk-chart > svg .desk-last text { fill: Canvas; }
-  .desk-cursor line { stroke: CanvasText; }
-  .desk-chart > svg text { fill: CanvasText; }
-  .desk-chart > svg:focus-visible { outline-color: Highlight; }
-}
-```
+Fix: the canonical block lives in `.redesign/chart-fallbacks.md` §4 (up filled `CanvasText`, down
+hollow `Canvas`), kept there once.
 Note `currentColor` on `.desk-candle` cannot rescue this, because `color` is forced too.
 
 **R4 [nice] `prefers-contrast: more` and the sheen.** Disable `.desk-chart::before` there as well; a white
 highlight lowers the contrast of dark text near the top-left.
 
 ## 6. Dark theme
-
-**D1 [should] `.desk-chart > svg .desk-last text`.** The hardcoded `#06131f` ignores
-`--chart-on-tag: #07130c`. It happens to pass on the dark fills (10.14 / 8.31), but it is the same
-token bug as C3; use `var(--chart-on-tag)` so both themes stay correct.
 
 **D2 [pass] Dark palette.** Axis 7.84, candles 10.02 / 8.21, change 10.02 / 9.17, legend and tooltip
 7.6+ on GD. `--chart-grid` at 13% is 1.4:1 (decorative, fine; raise to 18% only if the grid is meant to
@@ -260,15 +227,5 @@ in dark.
   and background together, never one without the other.
 - `.desk-chart.is-candles .desk-line { opacity: .16 }` contradicts the spec (`0`) and leaves a 1.3:1
   noise line behind the candles. Keep the elements, set `opacity: 0`.
-- `.desk-last text { fill: #06131f }` passes on today's `#2ecc71` (8.86) but fails on the new
-  `#157a45` (3.48); this is the regression to catch in review.
 - No `.desk-candles` group, no `.desk-lastline`, no `.desk-axis`, no chart-specific reduced-motion,
   reduced-transparency or forced-colors rules exist yet.
-
-## Top five
-
-1. **blocker** `.desk-last text` `#06131f` → 3.48 / 3.12:1 on the new fills; use `var(--chart-on-tag)`.
-2. **blocker** `.desk-candle` up/down is color-only (1.12:1 pair, identical in forced colors); make up hollow and down solid.
-3. **blocker** `.desk-ohlc` is `aria-hidden` and `#deskReadout` omits O/H/L/C/change; announce them in candle mode.
-4. **should** `svg[tabindex="0"][role="group"]` shows no state on focus; call `show(index)` and use `role="img"` + `aria-describedby`.
-5. **should** `.desk-cursor line` at ink 40% = 2.50:1; raise `--chart-cross` to 55% (3.87:1 light, 5.64:1 dark).

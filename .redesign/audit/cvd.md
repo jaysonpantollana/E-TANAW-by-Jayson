@@ -8,15 +8,8 @@
 - Survives: s2 vs s4 in all types.
 Fix: per-series dash on swatch and line - s1 solid, s2 `4 2`, s3 `1 3`, s4 `6 2 1 2`. Hue nudge: light `--s3:#a3508f; --s4:#2d5b85`, dark `--s3:#f0a3d8; --s4:#5aa0e0`.
 
-**Last-price capsule.** White on `#157a45` is 5.4:1, on `#b3372c` 6:1; dark `#07130c` on `#5fd394` is 10:1. Text survives, direction hue collapses. Add the sign and a glyph: `+1.2% ▲`.
+**Last-price capsule.** Text survives every CVD type, but direction collapses. Add the sign and a glyph: `+1.2% ▲`.
 
-**Change capsule.** 12% tint with same-hue text stays above 4.5:1, but direction is color-only. Add `▲/▼` and underline the down state.
+**Change capsule.** Direction is color-only. Add `▲/▼` and underline the down state.
 
-**Forced colors.** No rules exist; capsule fills, grid tints and series hues all vanish, filled candles become CanvasText. Add:
-
-```
-@media (forced-colors: active) {
-  .desk-candle.down rect { fill: Canvas; stroke: CanvasText; stroke-width: 2; }
-  .desk-chart, .desk-axis line { border-color: CanvasText; stroke: CanvasText; }
-}
-```
+**Forced colors.** Capsule fills, grid tints and series hues all vanish. The canonical block is in `.redesign/chart-fallbacks.md` §4.

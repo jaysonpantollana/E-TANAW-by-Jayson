@@ -28,13 +28,13 @@ Slop is translucency as decoration. The glass is one *edge*, not a wash. Pane on
 
 ## POV
 
-- **Candle field:** one mark = one print. Body `clamp(3px, slot*.6, 12px)`, `rx = min(3, body/2)`, fill only, no stroke; 2px cap at close; uniform slots, ≥2px gap. It is a delta column, not an OHLC bar - name it that and the chart gets honest.
+- **Candle field:** one mark = one print. Body `clamp(3px, slot*.6, 12px)`, `rx = min(3, body/2)`, up filled, down hollow (1.5px stroke); 2px cap at close; uniform slots, ≥2px gap. It is a delta column, not an OHLC bar - name it that and the chart gets honest.
 - **Axis:** right scale, 11px tabular `--chart-axis`, one unit (`PHP/kg`) in the header instead of `₱` on every tick, grid only at labeled ticks (`--chart-grid`, 1px), a `desk-axis` hairline at the plot floor, 4px ticks. Never delete a label to make room - move the tag.
 - **OHLC header:** one line - `NCR` 600, date muted, then O/C at 10px letters / 13px tabular `--ink`; H/L at 70% ink only if they are window extremes. Change = capsule `color-mix(in srgb, var(--chart-up) 14%, transparent)` with sign and matching text.
-- **Last-price tag:** pill (`rx = h/2`, h 20, 8px padding), 11px/650 tabular, fill up/down, text `--chart-on-tag`, a 2px `--chart-surface` ring to detach it, locked to the scale column, with the dashed `desk-lastline` tying it back to the field.
+- **Last-price tag:** pill (`rx = h/2`, h 20, 8px padding), 11px/650 tabular, fill up/down, text `--chart-on-tag`, locked to the scale column, with the dashed `desk-lastline` tying it back to the field.
 
 ## Risks
 
 1. **Glass over glass kills the data.** Mitigation: blur only `.desk-chart`; keep marks at 100% opacity; cap surface at 45% light / 55% dark; assert ≥3:1 candle-edge contrast on the composited shots at 1440 and 375; `prefers-reduced-transparency` → solid `var(--surface)`, no blur.
-2. **Tag/axis collision.** Mitigation: `R = max(56, labelW+18, tagW+26)`; clamp tag `y` to `[T+10, H-B-10]`; nudge a near tick ≤12px instead of dropping it; the tag never overlaps the plot.
-3. **Hue-only up/down.** Mitigation: keep solid fills, add shape redundancy - a 1px `--chart-surface` inner hairline on down bodies - plus a leading `+/−` in the tag and "Up/Down" in `desk-tip`; verify tag text ≥4.5:1.
+2. **Tag/axis collision.** Mitigation: `R = Math.min(W*0.42, Math.max(48, labelW+18, tagW+26))`; clamp tag `y` to `[T+10, H-B-10]`; nudge a near tick ≤12px instead of dropping it; the tag never overlaps the plot.
+3. **Hue-only up/down.** Mitigation: make down bodies hollow (`fill: none; stroke: currentColor; stroke-width: 1.5`) and keep up filled, plus a leading `+/−` in the tag and "Up/Down" in `desk-tip`; verify tag text ≥4.5:1.

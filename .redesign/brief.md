@@ -30,21 +30,6 @@ Use the `skill` tool before designing:
 `brainstorming`, `apple-bento-grid`, `apple-design`, `unslop`, `impeccable`,
 `frontend-design`.
 
-Follow them, adapted to an application UI rather than a poster:
-
-- Bento principles for an app: a 12-column bed, cards of unequal weight, one
-  dominant tile per screen, tight related groups, no decorative filler cards, no
-  empty cells, stretch rows. Do **not** force the poster's 6px gap or fixed
-  aspect ratios; use the app's `var(--gap)` rhythm (16px / 12.8px small).
-- Apple HIG craft: instant press feedback, hierarchy through materials,
-  translucency only where it adds structure, size-specific tracking, reduced
-  motion / transparency / contrast support, touch targets >= 44px.
-- Unslop: quiet chrome, one accent, no hue gradients, gradient text, glows,
-  colored shadows, emoji, bouncy motion, uppercase tracked labels, greeting
-  headlines or trailing periods on short strings.
-- Impeccable: this is **Operate** mode. Scanability, consistency and the real
-  usage scene outrank expression; brand lives in precise details.
-
 ## Frosted glass
 
 The shared layer `frontend/src/bento.css` already gives every `.card` and

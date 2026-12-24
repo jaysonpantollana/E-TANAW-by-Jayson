@@ -116,7 +116,6 @@ moreSheet.addEventListener("click", (event) => {
   if (event.target === moreSheet) moreSheet.close();
 });
 $("moreClose").onclick = () => moreSheet.close();
-$("moreTheme").onclick = () => $("theme").click();
 for (const link of moreSheet.querySelectorAll("a")) link.addEventListener("click", () => moreSheet.close());
 
 function pageTitle() {

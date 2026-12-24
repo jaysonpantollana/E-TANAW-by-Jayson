@@ -85,7 +85,7 @@ Pane recipe:
 - `desk-candles` - group around the candles.
 - `desk-lastline` - dashed horizontal line at the last price, from plot left to the price scale.
 - `desk-axis` - hairline baseline at the bottom of the plot.
-- Keep every existing class: `desk-grid`, `desk-line`, `desk-area`, `desk-candle up|down`,
+- Keep every existing class: `desk-grid`, `desk-line`, `desk-candle up|down`,
   `desk-last up|down`, `desk-cursor`, `desk-dots`, `desk-tip`, `desk-legend`, `desk-ohlc`, `desk-sr`.
 
 ## Multi-series filter (second round)

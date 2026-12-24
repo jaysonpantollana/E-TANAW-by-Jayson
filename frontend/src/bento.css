@@ -92,62 +92,6 @@ body:not([data-page="home"]) .ribbons {
   grid-column: span 12;
   min-width: 0;
 }
-.bento > .b-auto {
-  grid-column: auto;
-}
-.b-fill {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-@media (min-width: 46rem) {
-  .bento .b-sm-6 {
-    grid-column: span 6;
-  }
-}
-@media (min-width: 57rem) {
-  .bento .b-3 {
-    grid-column: span 3;
-  }
-  .bento .b-4 {
-    grid-column: span 4;
-  }
-  .bento .b-5 {
-    grid-column: span 5;
-  }
-  .bento .b-6 {
-    grid-column: span 6;
-  }
-  .bento .b-7 {
-    grid-column: span 7;
-  }
-  .bento .b-8 {
-    grid-column: span 8;
-  }
-  .bento .b-9 {
-    grid-column: span 9;
-  }
-  .bento .b-12 {
-    grid-column: span 12;
-  }
-  .bento .r-2 {
-    grid-row: span 2;
-  }
-  .bento .r-3 {
-    grid-row: span 3;
-  }
-}
-
-/* A shared page-section heading inside the workspace. */
-.page-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  flex-wrap: wrap;
-  margin-bottom: var(--gap);
-}
 
 /* Fallbacks for transparency and contrast preferences. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

@@ -6,45 +6,16 @@
 // https://www.shadcn.io/background/ribbons?angle=18&intensity=0.4&seed=2&sheen=0.49&speed=1.2&colors=3dc44d,4acc04,caf200,523d18
 
 export type RibbonsOptions = {
-  /** Two to eight CSS hex colors, shared out over the ribbons in order. */
-  colors?: string[];
-  /** Direction the ribbons run, in degrees. 0 is left to right. */
-  angle?: number;
-  /** How solid the ribbons are: lower is sheer, higher is opaque. */
-  intensity?: number;
-  /** Another arrangement of the same ribbons, 0 to 20. */
-  seed?: number;
-  /** How glossy the ribbons are, 0 (matte) to 1 (satin highlight). */
-  sheen?: number;
   /** Animation speed; 0 holds the frame. */
   speed?: number;
-  /** How many ribbons, 2 to 6. */
-  count?: number;
-  /** How far apart the ribbons sit, 0 to 1.5. */
-  spread?: number;
-  /** How wide the ribbons are. */
-  width?: number;
-  /** How often each ribbon turns over along its length. 0 lies flat. */
-  twist?: number;
-  /** How far each ribbon swings from side to side. */
-  amplitude?: number;
-  /** The length of the bends: higher packs more curves across the box. */
-  scale?: number;
-  /** Edge softness, 0 (cut) to 1 (feathered). */
-  softness?: number;
-  /** How much the woven threads show, 0 to 1. */
-  detail?: number;
-  /** Render scale, 0.25 to 1. */
-  quality?: number;
 };
 
-const DEFAULTS = {
+const SCENE = {
   colors: ["#3dc44d", "#4acc04", "#caf200", "#523d18"],
   angle: 18,
   intensity: 0.4,
   seed: 2,
   sheen: 0.49,
-  speed: 1.2,
   count: 4,
   spread: 1,
   width: 1,
@@ -54,7 +25,8 @@ const DEFAULTS = {
   softness: 0.25,
   detail: 0.5,
   quality: 1,
-} satisfies Required<RibbonsOptions>;
+};
+const SPEED = 1.2;
 
 const VERT = `#version 300 es
 in vec2 aPos;
@@ -196,7 +168,7 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string) {
  * single still frame when the visitor prefers reduced motion.
  */
 export function mountRibbons(options: RibbonsOptions = {}) {
-  const o = { ...DEFAULTS, ...options };
+  const speed = options.speed ?? SPEED;
   const canvas = document.createElement("canvas");
   canvas.className = "ribbons";
   canvas.setAttribute("aria-hidden", "true");
@@ -244,7 +216,7 @@ export function mountRibbons(options: RibbonsOptions = {}) {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  const colors = o.colors.slice(0, 8);
+  const colors = SCENE.colors.slice(0, 8);
   const colorData = new Float32Array(24);
   colors.forEach((color, i) => colorData.set(hexToRgb(color), i * 3));
 
@@ -265,7 +237,7 @@ export function mountRibbons(options: RibbonsOptions = {}) {
   let width = 0;
   let height = 0;
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2) * o.quality;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * SCENE.quality;
     const w = Math.max(1, Math.round(innerWidth * dpr));
     const h = Math.max(1, Math.round(innerHeight * dpr));
     if (w === width && h === height) return false;
@@ -296,7 +268,7 @@ export function mountRibbons(options: RibbonsOptions = {}) {
     if (!animate && stillDrawn && !resized) return;
 
     if (animate) {
-      time += dt * o.speed;
+      time += dt * speed;
       const follow = Math.min(1, dt * 4);
       pointer[0] += (target[0] - pointer[0]) * follow;
       pointer[1] += (target[1] - pointer[1]) * follow;
@@ -307,20 +279,20 @@ export function mountRibbons(options: RibbonsOptions = {}) {
     gl!.uniform2f(uniform("uRes"), width, height);
     gl!.uniform2f(uniform("uPointer"), pointer[0], pointer[1]);
     gl!.uniform1f(uniform("uTime"), time);
-    gl!.uniform1f(uniform("uAngle"), o.angle);
-    gl!.uniform1f(uniform("uIntensity"), o.intensity);
-    gl!.uniform1f(uniform("uSeed"), o.seed);
-    gl!.uniform1f(uniform("uSheen"), o.sheen);
-    gl!.uniform1f(uniform("uDetail"), o.detail);
+    gl!.uniform1f(uniform("uAngle"), SCENE.angle);
+    gl!.uniform1f(uniform("uIntensity"), SCENE.intensity);
+    gl!.uniform1f(uniform("uSeed"), SCENE.seed);
+    gl!.uniform1f(uniform("uSheen"), SCENE.sheen);
+    gl!.uniform1f(uniform("uDetail"), SCENE.detail);
     gl!.uniform3fv(uniform("uColors"), colorData);
     gl!.uniform1i(uniform("uColorCount"), colors.length);
-    gl!.uniform1i(uniform("uCount"), Math.min(6, Math.max(2, Math.round(o.count))));
-    gl!.uniform1f(uniform("uSpread"), o.spread);
-    gl!.uniform1f(uniform("uWidth"), o.width);
-    gl!.uniform1f(uniform("uTwist"), o.twist);
-    gl!.uniform1f(uniform("uAmplitude"), o.amplitude);
-    gl!.uniform1f(uniform("uScale"), o.scale);
-    gl!.uniform1f(uniform("uSoftness"), o.softness);
+    gl!.uniform1i(uniform("uCount"), Math.min(6, Math.max(2, Math.round(SCENE.count))));
+    gl!.uniform1f(uniform("uSpread"), SCENE.spread);
+    gl!.uniform1f(uniform("uWidth"), SCENE.width);
+    gl!.uniform1f(uniform("uTwist"), SCENE.twist);
+    gl!.uniform1f(uniform("uAmplitude"), SCENE.amplitude);
+    gl!.uniform1f(uniform("uScale"), SCENE.scale);
+    gl!.uniform1f(uniform("uSoftness"), SCENE.softness);
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
 
     stillDrawn = true;

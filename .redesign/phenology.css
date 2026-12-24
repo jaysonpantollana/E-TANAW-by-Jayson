@@ -35,9 +35,11 @@
 }
 
 #phenology .phside {
-  grid-area: side;
   grid-column: auto;
   grid-row: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 1.05rem 1.1rem;
   font-size: 0.88rem;
 }
 
@@ -51,9 +53,6 @@
 
 #phenology #timeline {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  text-align: center;
   isolation: isolate;
 }
 
@@ -71,17 +70,13 @@
 #phenology #timeline div {
   position: relative;
   z-index: 1;
-  display: grid;
-  justify-items: center;
   align-content: start;
   gap: 0.4rem;
   padding: 0.55rem 0.3rem 0.5rem;
   border-radius: 0.65rem;
   color: var(--muted);
   font-size: 0.8rem;
-  font-weight: 550;
   line-height: 1.2;
-  background: transparent;
   overflow-wrap: normal;
   word-break: normal;
   hyphens: none;
@@ -95,11 +90,6 @@
   border-radius: 50%;
   background: var(--surface);
   border: 1.5px solid color-mix(in srgb, var(--muted) 55%, transparent);
-}
-
-#phenology #timeline .past {
-  color: var(--accent);
-  background: transparent;
 }
 
 #phenology #timeline .past::before {
@@ -190,7 +180,6 @@
 }
 
 #phenology #ticks i.t {
-  width: 2px;
   opacity: 0.9;
 }
 
@@ -212,12 +201,6 @@
 /* ---------------------------------------------------------------- */
 /* Companion rail - forecast, heat units, what-if pinned at the end  */
 /* ---------------------------------------------------------------- */
-
-#phenology .phside {
-  display: flex;
-  flex-direction: column;
-  padding: 1.05rem 1.1rem;
-}
 
 #phenology .phside h3 {
   display: flex;
@@ -478,9 +461,6 @@
     top: 0.85rem;
   }
   #phenology .tl {
-    left: 0;
-    right: 0;
-    bottom: 0;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:

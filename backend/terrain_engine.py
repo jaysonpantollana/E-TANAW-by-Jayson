@@ -176,7 +176,7 @@ def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
     )
     faces = np.concatenate([np.column_stack([a, c, b]), np.column_stack([b, c, d])])
     P(0.30, "Downloading satellite imagery")
-    tex = _mosaic(s, w, n, e, 17 if radius_m <= 500 else 16, ESRI, "RGB")
+    tex = _mosaic(s, w, n, e, 17 if radius_m <= 500 else 16, ESRI)
     terrain = trimesh.Trimesh(
         verts,
         faces,
@@ -186,7 +186,9 @@ def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
     height_at = _interp(xs, ys[::-1], dem[::-1])
     ground = height_at
 
-    meshes = {"terrain": terrain}
+    rot = trimesh.transformations.rotation_matrix(-math.pi / 2, [1, 0, 0])
+    scene = trimesh.Scene()
+    scene.add_geometry(terrain, node_name="terrain", geom_name="terrain", transform=rot)
     P(0.55, "Reading buildings and trees from OpenStreetMap")
     bbox = f"({s},{w},{n},{e})"
     els = _overpass(
@@ -220,7 +222,12 @@ def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
         else:
             areas.append(poly)
     if b_meshes:
-        meshes["buildings"] = trimesh.util.concatenate(b_meshes)
+        scene.add_geometry(
+            trimesh.util.concatenate(b_meshes),
+            node_name="buildings",
+            geom_name="buildings",
+            transform=rot,
+        )
 
     # ---- trees (mapped trees + scattered inside forest polygons) ----
     random.seed(1)
@@ -245,13 +252,18 @@ def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
         crown.visual.face_colors = [40, 110, 45, 255]
         t_meshes += [trunk, crown]
     if t_meshes:
-        meshes["trees"] = trimesh.util.concatenate(t_meshes)
+        scene.add_geometry(
+            trimesh.util.concatenate(t_meshes),
+            node_name="trees",
+            geom_name="trees",
+            transform=rot,
+        )
 
     P(0.85, "Planting the crop")
     # ---- plantation (individual plants, rendered as instances in the viewer) ----
-    n_plants, cz = 0, ground(0, 0)
+    n_plants, cz = 0, float(ground(0, 0))
     if plants_path:
-        X, Y, Z = make_plants(tex, radius_m, lambda x, y: height_at(x, y))
+        X, Y, Z = make_plants(tex, radius_m, height_at)
         json.dump(
             {
                 "x": np.round(X, 2).tolist(),
@@ -265,10 +277,6 @@ def build_twin(lat, lon, radius_m, out_path, plants_path=None, progress=None):
 
     P(0.93, "Exporting 3D model")
     # ---- export (Z-up -> glTF Y-up) ----
-    rot = trimesh.transformations.rotation_matrix(-math.pi / 2, [1, 0, 0])
-    scene = trimesh.Scene()
-    for name, m in meshes.items():
-        scene.add_geometry(m, node_name=name, geom_name=name, transform=rot)
     scene.export(out_path)
     return {
         "plants": n_plants,

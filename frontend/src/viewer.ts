@@ -18,18 +18,16 @@ type Growth = (day: number) => { plant: number; fruit: number; ripe: number };
 type PickHandler = (index: number) => void;
 
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-export const sim = {
-  healthAt(x: number, y: number, r: number) {
-    const k = r / 400;
-    let h =
-      0.82 +
-      0.1 * Math.sin((x * 0.04) / k) * Math.cos((y * 0.033) / k) +
-      0.05 * Math.sin(((x + y) * 0.09) / k);
-    h -= 0.5 * Math.exp(-((x - 0.45 * r) ** 2 + (y + 0.25 * r) ** 2) / (2 * (0.22 * r) ** 2));
-    h -= 0.25 * Math.exp(-((x + 0.5 * r) ** 2 + (y - 0.4 * r) ** 2) / (2 * (0.18 * r) ** 2));
-    return clamp(h);
-  },
-};
+export function healthAt(x: number, y: number, r: number) {
+  const k = r / 400;
+  let h =
+    0.82 +
+    0.1 * Math.sin((x * 0.04) / k) * Math.cos((y * 0.033) / k) +
+    0.05 * Math.sin(((x + y) * 0.09) / k);
+  h -= 0.5 * Math.exp(-((x - 0.45 * r) ** 2 + (y + 0.25 * r) ** 2) / (2 * (0.22 * r) ** 2));
+  h -= 0.25 * Math.exp(-((x + 0.5 * r) ** 2 + (y - 0.4 * r) ** 2) / (2 * (0.18 * r) ** 2));
+  return clamp(h);
+}
 export const CLS = ["A", "B", "C", "D"],
   CCOL = ["#7cc242", "#ffc531", "#ff8a3d", "#e0453a"];
 
@@ -94,8 +92,7 @@ export function setDetail(n: number) {
   stride = n;
   viewer?.build();
 }
-export function setVisible(kind: string, on: boolean) {
-  if (kind !== "plants" && kind !== "fruit" && kind !== "objects") return;
+export function setVisible(kind: keyof typeof vis, on: boolean) {
   vis[kind] = on;
   viewer?.applyVis();
 }
@@ -133,7 +130,7 @@ export async function loadTwin(url: string, plantsUrl: string, radius: number): 
     z: Float32Array.from(d.z),
     h: new Float32Array(d.x.length),
   };
-  for (let i = 0; i < data.h.length; i++) data.h[i] = sim.healthAt(data.x[i], data.y[i], radius);
+  for (let i = 0; i < data.h.length; i++) data.h[i] = healthAt(data.x[i], data.y[i], radius);
   field = { data, terrain: url, center_z: d.center_z };
   void showField();
   return data;

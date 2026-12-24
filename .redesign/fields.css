@@ -14,8 +14,6 @@
    row a tall height; keep it and let both children stretch. */
 #fields .grid-f {
   grid-template-columns: minmax(0, 1fr) var(--rail-w);
-  align-items: stretch;
-  height: max(38rem, var(--canvas-height));
   min-height: 0;
 }
 #fields .grid-f > * {

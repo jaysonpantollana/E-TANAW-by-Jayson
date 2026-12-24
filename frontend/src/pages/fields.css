@@ -132,9 +132,7 @@
 #fields .nf-compose input,
 #fields .nf-compose select {
   width: 100%;
-  min-height: 2.75rem;
   border-radius: 0.8rem;
-  background: var(--surface);
   font-size: 0.9rem;
 }
 #fields #hint {
@@ -348,7 +346,6 @@
   #fields .searchbox {
     background: var(--surface);
     border-color: var(--border);
-    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }

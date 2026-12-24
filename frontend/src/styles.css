@@ -146,6 +146,7 @@ button:not(:disabled):active,
 .btn,
 .bell,
 #menu,
+#theme,
 .vbtn,
 .zoom button,
 .text-link,
@@ -299,11 +300,6 @@ header {
   font-size: 1.12rem;
   position: relative;
 }
-#theme {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
 #theme .lucide-sun {
   display: none;
 }
@@ -364,7 +360,7 @@ header {
   font-size: 1.1rem;
   letter-spacing: -0.02em;
 }
-#moreSheet :is(a, #moreTheme) {
+#moreSheet a {
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -378,7 +374,7 @@ header {
 #moreSheet a:last-of-type {
   border-bottom: 0;
 }
-#moreSheet :is(a, #moreTheme):hover {
+#moreSheet a:hover {
   color: var(--accent);
 }
 #moreClose {
@@ -710,6 +706,9 @@ figure {
   .reading {
     background: color-mix(in srgb, var(--surface) 92%, transparent);
   }
+  #how li {
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+  }
 }
 .photo {
   aspect-ratio: 1.55;
@@ -751,9 +750,6 @@ figure {
   color: var(--muted);
   text-wrap: pretty;
 }
-#how {
-  display: block;
-}
 .how-head {
   display: flex;
   align-items: baseline;
@@ -761,9 +757,6 @@ figure {
   gap: 0.5rem 1rem;
   flex-wrap: wrap;
   margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
-}
-.how-head h2 {
-  margin-bottom: 0;
 }
 #how h2 {
   margin-bottom: 0.8rem;
@@ -786,7 +779,7 @@ figure {
 .gallery-marquee.is-animated {
   /* Eased edge fade: starts exactly at the edge and ramps in like a
      smoothstep, so there is no visible seam where the mask ends. */
-  -webkit-mask-image: linear-gradient(
+  --fade: linear-gradient(
     to right,
     transparent 0%,
     rgba(0, 0, 0, 0.06) 2%,
@@ -801,21 +794,8 @@ figure {
     rgba(0, 0, 0, 0.06) 98%,
     transparent 100%
   );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.06) 2%,
-    rgba(0, 0, 0, 0.22) 4%,
-    rgba(0, 0, 0, 0.5) 6%,
-    rgba(0, 0, 0, 0.78) 8%,
-    #000 10%,
-    #000 90%,
-    rgba(0, 0, 0, 0.78) 92%,
-    rgba(0, 0, 0, 0.5) 94%,
-    rgba(0, 0, 0, 0.22) 96%,
-    rgba(0, 0, 0, 0.06) 98%,
-    transparent 100%
-  );
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
 }
 .gallery.is-marquee {
   --gap: clamp(1rem, 1.65vw, 2rem);
@@ -855,11 +835,6 @@ figure {
     inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   backdrop-filter: blur(18px) saturate(150%);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  #how li {
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-  }
 }
 #how li::before {
   content: attr(data-step);
@@ -922,8 +897,6 @@ figure {
     padding: 1rem 1rem 1rem calc(1rem + 3rem);
     border-radius: 1rem;
     cursor: pointer;
-  }
-  #how summary {
     list-style: none;
   }
   #how summary::-webkit-details-marker {
@@ -1066,14 +1039,12 @@ footer p + p {
     height: auto;
   }
   .hero-layout {
-    height: auto;
-  }
-  .hero-layout {
     display: flex;
     flex-direction: column;
     text-align: center;
     gap: clamp(5.25rem, 20vw, 9.5rem);
     padding-block: 3.2rem 4.2rem;
+    height: auto;
   }
   .intro {
     padding-inline-end: 0;
@@ -1085,10 +1056,6 @@ footer p + p {
     max-width: 30em;
     margin: 1.2rem auto 0;
     font-size: 1.05rem;
-  }
-  figure {
-    margin: 0;
-    width: 100%;
   }
   .contours {
     width: 136%;

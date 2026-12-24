@@ -1,6 +1,6 @@
 # Performance and correctness audit
 
-**Legend click re-render: no listener leak.** `renderChart` binds only to the new `<svg>`; it adds no document/window listeners. The old SVG's handlers die with the node, and the module `ResizeObserver` observes the persistent `.desk-chart`, so it is not duplicated. Real bug: focus. `hadFocus` checks only the SVG, so a legend click destroys the focused button and focus falls to `<body>`. Capture `document.activeElement` before `innerHTML` and refocus the matching `[data-series]` after.
+**Legend click re-render: no listener leak.** `renderChart` binds only to the new `<svg>`; it adds no document/window listeners. The old SVG's handlers die with the node, and the module `ResizeObserver` observes the persistent `.desk-chart`, so it is not duplicated. Real bug: focus. `hadFocus` checks only the SVG, so a legend click destroys the focused button and focus falls to `<body>` (fix in `keyboard-sr.md` #2).
 
 **pointermove does not re-render the SVG.** It only updates the cursor, dots and tip. But `move()` reads `getBoundingClientRect()` right after the previous event's writes, and `show()` reads `tip.offsetWidth` right after writing `tip.innerHTML` - forced layout per event. Fix: cache the SVG rect per pointer sequence (invalidate on resize/scroll) and position the tip with `transform`, not `left`. Add `{ passive: true }`. Also `#deskReadout` is `aria-live` and rewritten on every hovered column; announce on keyboard only.
 

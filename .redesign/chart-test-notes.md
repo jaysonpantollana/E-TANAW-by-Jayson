@@ -145,22 +145,4 @@ Also keep the two existing behaviours the tests lean on that are easy to lose:
 the >31-day sequence split for monthly data (D, 241/243) and the
 primary-series-first ordering (C, 169-170).
 
-## 4. Recommended test updates
 
-**None.** Every assertion above can be satisfied by the redesign as specified:
-additive SVG groups with new class names, `opacity:0` instead of removal for the
-comparison line, candles wrapped without touching `.desk-line`, and a CSS-only
-glass pane that adds no fixed width and no pointer-intercepting layer.
-
-There is no diff to paste. The only conceivable forced change would be relaxing
-the x-ratio assertion at line 185 if x deliberately became slot-based, and that is
-a product regression for a price-over-time chart, so the right fix is to keep
-time-proportional x rather than to touch the test.
-
-## 5. Risk verdict
-
-**Low risk if the redesign stays CSS-only plus additive SVG groups that keep
-time-proportional x, one polyline per sequence, exactly one `svg[tabindex=0]` and
-one `.desk-tip` inside `#deskChart`; medium-high if content width, x scale, line
-elements, or the glass pane's padding/overlay behaviour change. No test must
-change.**

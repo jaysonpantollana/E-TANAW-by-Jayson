@@ -48,7 +48,7 @@ function format(value: number, p: { decimals: number; grouped: boolean }) {
  * `key` keeps continuity between re-renders: the next call starts where the
  * previous one stopped instead of jumping back to zero.
  */
-export function rollNumber(el: HTMLElement, text: string, key = el.dataset.roll || el.id) {
+export function rollNumber(el: HTMLElement, text: string, key: string) {
   cancelAnimationFrame(frames.get(el) ?? 0);
   const parts = split(text);
   const numbers = parts.filter(isNumber);

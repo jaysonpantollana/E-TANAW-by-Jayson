@@ -505,14 +505,14 @@
    dashboard, matching the glass instrument on Market & ROI. */
 #dashboard .price-pulse {
   margin-top: var(--gap);
-  --chart-up: #157a45;
-  --chart-down: #b3372c;
+  --chart-up: #16a34a;
+  --chart-down: #ef4444;
   --chart-axis: var(--muted);
-  --chart-on-tag: #ffffff;
+  --chart-on-tag: #07130c;
 }
 :root[data-theme="dark"] #dashboard .price-pulse {
-  --chart-up: #5fd394;
-  --chart-down: #ff8a80;
+  --chart-up: #2ee66b;
+  --chart-down: #ff5252;
   --chart-on-tag: #07130c;
 }
 #dashboard .price-pulse .pp-head {

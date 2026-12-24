@@ -1,4 +1,4 @@
-import { clamp, sim, rnd, refresh, type PlantData } from "./viewer";
+import { clamp, healthAt, rnd, refresh, type PlantData } from "./viewer";
 
 export interface Field {
   id: string;
@@ -306,7 +306,7 @@ function applyHealth() {
     ok = !!S.ndvi?.grid,
     n = S.ndvi?.n ?? 0;
   for (let i = 0; i < d.x.length; i++) {
-    let h = sim.healthAt(d.x[i], d.y[i], r);
+    let h = healthAt(d.x[i], d.y[i], r);
     if (ok) {
       const nd = ndAt(((d.x[i] + r) / (2 * r)) * (n - 1), ((r - d.y[i]) / (2 * r)) * (n - 1));
       if (nd != null) h = clamp((nd - 0.3) / 0.55 + (rnd(i, 7) - 0.5) * 0.12);

@@ -13,7 +13,9 @@ def run_system_audit():
     print("\n[1/5] Checking Core Python Data Libraries...")
     for lib in ("numpy", "scipy", "trimesh", "cv2", "torch"):
         try:
-            print(f"  - {lib:<10}: OK (v{getattr(__import__(lib), '__version__', 'Installed')})")
+            print(
+                f"  - {lib:<10}: OK (v{getattr(__import__(lib), '__version__', 'Installed')})"
+            )
         except ImportError:
             print(f"  - {lib:<10}: MISSING")
 
@@ -58,11 +60,6 @@ def run_system_audit():
         print(f"  - GLB Exporter   : OK ({len(glb_bytes)} bytes created)")
     except Exception as e:
         print(f"  - Trimesh Check Error: {e}")
-
-    # 5. Summary Recommendation
-    print("\n[5/5] Diagnostic Summary:")
-    print("  -> System is ready for full-feature COLMAP + Trimesh reconstruction.")
-    print("=" * 60)
 
 
 if __name__ == "__main__":

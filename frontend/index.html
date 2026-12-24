@@ -61,81 +61,6 @@
       <div id="fieldLoading" role="status" hidden>Loading field…</div>
       <section class="page" id="home">
         <div class="hero">
-          <div class="hero-scene" aria-hidden="true">
-            <div class="hs-layer hs-sky" data-depth="0.04"></div>
-            <div class="hs-layer hs-rays" data-depth="0.06"></div>
-            <div class="hs-layer hs-sun" data-depth="0.1"></div>
-            <svg
-              class="hs-layer hs-ridge far"
-              data-depth="0.13"
-              viewBox="0 0 1440 500"
-              preserveAspectRatio="none"
-              focusable="false"
-            >
-              <path
-                d="M0 360 C140 300 250 330 360 270 C500 190 600 260 720 230 C850 195 950 130 1080 180 C1210 230 1320 210 1440 150 L1440 500 L0 500 Z"
-              />
-            </svg>
-            <svg
-              class="hs-layer hs-ridge near"
-              data-depth="0.19"
-              viewBox="0 0 1440 500"
-              preserveAspectRatio="none"
-              focusable="false"
-            >
-              <path
-                d="M0 430 C170 370 290 400 430 340 C560 285 680 340 800 310 C930 280 1050 220 1170 260 C1280 295 1360 280 1440 240 L1440 500 L0 500 Z"
-              />
-            </svg>
-            <div class="hs-layer hs-mist-band m1" data-depth="0.22"><span></span></div>
-            <div class="hs-layer hs-mist-band m2" data-depth="0.26"><span></span></div>
-            <svg
-              class="hs-layer hs-palm"
-              data-depth="0.27"
-              viewBox="0 0 300 300"
-              focusable="false"
-            >
-              <g class="palm-fan">
-                <g transform="rotate(-46)"><path d="M0 0 C14 -30 34 -58 64 -80 C38 -50 20 -22 8 4 Z" /></g>
-                <g transform="rotate(-22)"><path d="M0 0 C14 -30 34 -58 64 -80 C38 -50 20 -22 8 4 Z" /></g>
-                <g transform="rotate(2)"><path d="M0 0 C14 -30 34 -58 64 -80 C38 -50 20 -22 8 4 Z" /></g>
-                <g transform="rotate(26)"><path d="M0 0 C14 -30 34 -58 64 -80 C38 -50 20 -22 8 4 Z" /></g>
-                <g transform="rotate(50)"><path d="M0 0 C14 -30 34 -58 64 -80 C38 -50 20 -22 8 4 Z" /></g>
-                <g transform="rotate(74)"><path d="M0 0 C14 -30 34 -58 64 -80 C38 -50 20 -22 8 4 Z" /></g>
-              </g>
-            </svg>
-            <div class="hs-layer hs-field" data-depth="0.31"></div>
-            <svg
-              class="hs-layer hs-crowns"
-              data-depth="0.35"
-              viewBox="0 0 1440 300"
-              preserveAspectRatio="none"
-              focusable="false"
-            >
-              <defs>
-                <symbol id="crown" viewBox="-110 -150 220 160">
-                  <g fill="currentColor">
-                    <path d="M0 8 C-8 -34 -20 -80 -54 -128 C-22 -96 -8 -46 6 6 Z" />
-                    <path d="M0 8 C-2 -40 -8 -96 -22 -142 C2 -104 8 -52 10 6 Z" />
-                    <path d="M0 8 C6 -38 18 -88 30 -132 C20 -88 16 -44 12 6 Z" />
-                    <path d="M0 8 C-14 -30 -34 -70 -68 -104 C-36 -72 -16 -34 2 8 Z" />
-                    <path d="M0 8 C10 -30 28 -66 52 -98 C30 -60 16 -26 8 8 Z" />
-                    <path d="M0 8 C-4 -52 -14 -112 -30 -150 C-10 -114 -2 -56 0 8 Z" />
-                  </g>
-                  <path
-                    class="crown-rim"
-                    d="M0 8 C-2 -40 -8 -96 -22 -142"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.2"
-                    opacity="0.4"
-                  />
-                </symbol>
-              </defs>
-              <g class="crown-sway"><use href="#crown" x="40" y="300" width="250" height="182" /></g>
-              <g class="crown-sway c2"><use href="#crown" x="1180" y="300" width="210" height="153" /></g>
-            </svg>
-          </div>
           <div class="wrap hero-layout">
             <div class="intro">
               <h1>Your crop,<br /><span>mirrored in 3D.</span></h1>
@@ -143,14 +68,6 @@
                 Turn your pineapple farm into a living digital twin. Track crop health, preview growth, and
                 plan your harvest down to each plant.
               </p>
-              <div class="hero-actions">
-                <a class="btn sun hero-cta" href="#fields"
-                  ><i data-lucide="map-pin"></i>Start with a field</a
-                >
-                <a class="hero-alt" href="#about"
-                  >See what the twin shows <i data-lucide="arrow-down"></i
-                ></a>
-              </div>
             </div>
             <figure aria-label="Illustration of a digital twin with example readings">
               <img
@@ -172,113 +89,14 @@
               >
             </figure>
           </div>
-          <a class="hero-cue" href="#about" aria-label="Continue to the story">
-            <span aria-hidden="true"></span>
-          </a>
         </div>
-        <section class="story" id="about" aria-labelledby="aboutTitle">
-          <div class="wrap story-grid">
-            <div class="story-copy" data-reveal>
-              <h2 id="aboutTitle">The whole field, in one picture.</h2>
-              <p class="story-lede">
-                A pineapple grower’s next decision depends on the ground, the plants, the season and the
-                market. Usually those live in four different places.
-              </p>
-              <p>
-                PineTwin mirrors a field in 3D, reads its plants and weather, forecasts the harvest, and
-                prices it in pesos. The same field stays legible from planting to market.
-              </p>
-              <p class="story-built">
-                Built for the Philippines: OpenStreetMap fields, Sentinel-2 imagery, Open-Meteo weather and
-                DA market prices.
-              </p>
-            </div>
-            <figure class="twin-note" aria-label="What the twin connects" data-reveal style="--i: 2">
-              <div class="note-row">
-                <i data-lucide="box"></i>
-                <div>
-                  <b>The ground</b>
-                  <span>Elevation and satellite imagery become a 3D terrain you can walk.</span>
-                </div>
-              </div>
-              <div class="note-row">
-                <i data-lucide="leaf"></i>
-                <div>
-                  <b>The plants</b>
-                  <span>Up to 100,000 modelled pineapples, each with a class, a weight and a health reading.</span>
-                </div>
-              </div>
-              <div class="note-row">
-                <i data-lucide="calendar-days"></i>
-                <div>
-                  <b>The season</b>
-                  <span>Heat units, live weather and a harvest window you can plan around.</span>
-                </div>
-              </div>
-              <div class="note-row">
-                <i data-lucide="trending-up"></i>
-                <div>
-                  <b>The market</b>
-                  <span>DA retail prices beside your own farm-gate assumptions, in pesos.</span>
-                </div>
-              </div>
-              <figcaption>One field, four readings.</figcaption>
-            </figure>
-          </div>
-        </section>
-        <section class="aerial" id="aerial" aria-labelledby="aerialTitle">
-          <div class="aerial-stage">
-            <div class="aerial-frame">
-              <div class="aerial-view aerial-land" aria-hidden="true">
-                <div class="crop crop-ground">
-                  <img src="/crops.webp" alt="" loading="lazy" decoding="async" />
-                </div>
-              </div>
-              <div class="aerial-view aerial-map">
-                <div class="crop crop-aerial" aria-hidden="true">
-                  <img src="/crops.webp" alt="" loading="lazy" decoding="async" />
-                </div>
-                <div class="map-grid" aria-hidden="true"></div>
-                <svg
-                  class="field-paths"
-                  viewBox="0 0 1000 625"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    pathLength="1"
-                    style="--i: 0"
-                    d="M120 640 C250 540 330 450 470 375 S720 260 900 120"
-                  />
-                  <path
-                    pathLength="1"
-                    style="--i: 1"
-                    d="M470 375 C560 435 680 485 875 585"
-                  />
-                  <path pathLength="1" style="--i: 2" d="M330 450 C420 430 520 420 640 440 S820 470 900 430" />
-                  <path pathLength="1" style="--i: 3" d="M700 300 C720 380 760 430 830 470" />
-                </svg>
-                <div class="plant-bed" aria-hidden="true"></div>
-              </div>
-              <div class="aerial-copy">
-                <h2 id="aerialTitle">One field, two views.</h2>
-                <div class="aerial-captions">
-                  <p data-cap="ground">From the ridge, it reads as a landscape.</p>
-                  <p data-cap="lift">The twin lifts the same field into a map.</p>
-                  <p data-cap="map">Every plant keeps its place, its class and its weight.</p>
-                </div>
-                <p class="aerial-note">Example field · classes A–D</p>
-              </div>
-            </div>
-          </div>
-        </section>
         <div class="explore-band">
         <div id="features" class="wrap">
-          <div class="section-head" data-reveal>
+          <div class="section-head">
             <h2>Explore PineTwin</h2>
             <a href="#dashboard">Open dashboard <i data-lucide="arrow-up-right"></i></a>
           </div>
-          <div class="gallery-marquee" data-reveal style="--i: 1">
+          <div class="gallery-marquee">
           <div class="gallery">
             <a href="#twin"
               ><div class="photo terrain"></div>
@@ -317,12 +135,12 @@
         </div>
         <section class="how-band">
           <div id="how">
-          <div class="how-head wrap" data-reveal>
+          <div class="how-head wrap">
             <h2>How it works</h2>
             <a href="#fields" class="text-link">Start with a field <i data-lucide="arrow-right"></i></a>
           </div>
           <ol>
-            <li data-step="1" data-reveal style="--i: 0">
+            <li data-step="1">
               <details open>
                 <summary><h3>Pin a place</h3></summary>
                 <p>
@@ -331,7 +149,7 @@
                 </p>
               </details>
             </li>
-            <li data-step="2" data-reveal style="--i: 1">
+            <li data-step="2">
               <details open>
                 <summary><h3>Build the twin</h3></summary>
                 <p>
@@ -340,7 +158,7 @@
                 </p>
               </details>
             </li>
-            <li data-step="3" data-reveal style="--i: 2">
+            <li data-step="3">
               <details open>
                 <summary><h3>Monitor growth and plan the harvest</h3></summary>
                 <p>
@@ -353,28 +171,6 @@
         </div>
         </section>
         </div>
-        <section class="harvest" id="harvest" aria-labelledby="harvestTitle">
-          <div class="harvest-media" aria-hidden="true">
-            <div class="crop crop-harvest">
-              <img src="/crops.webp" alt="" loading="lazy" decoding="async" />
-            </div>
-          </div>
-          <div class="wrap harvest-copy" data-reveal>
-            <h2 id="harvestTitle">From the field to the market.</h2>
-            <p>
-              Pin your field, walk the twin, and leave with a harvest window and a peso estimate you can
-              defend.
-            </p>
-            <div class="harvest-actions">
-              <a class="btn sun" href="#fields">Create your field</a>
-              <a class="harvest-alt" href="#dashboard">Open the dashboard</a>
-            </div>
-            <p class="harvest-fine">
-              Plant positions and classes are modelled and calibrated with satellite NDVI when available.
-              Prices and costs are editable assumptions.
-            </p>
-          </div>
-        </section>
         <footer>
           <div class="wrap">
             <p>
@@ -418,7 +214,7 @@
               <div class="card kpi t-sun">
                 <span>Days to harvest</span><b id="kDays" class="num"></b><small id="kDaysSub"></small>
               </div>
-              <div class="card kpi">
+              <div class="card kpi t-sky">
                 <span>Estimated harvest</span><b id="kTons" class="num"></b><small id="kTonsSub"></small>
               </div>
               <div class="card kpi t-coral">
@@ -740,8 +536,8 @@
       <a href="#home"><i data-lucide="house"></i><span>Home</span></a>
       <a href="#dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a>
       <a href="#twin"><i data-lucide="box"></i><span>Twin</span></a>
-      <a href="#health" data-route="health"><i data-lucide="leaf"></i><span>Health</span></a>
-      <a href="#market" data-route="market"><i data-lucide="trending-up"></i><span>Market</span></a>
+      <a href="#health"><i data-lucide="leaf"></i><span>Health</span></a>
+      <a href="#market"><i data-lucide="trending-up"></i><span>Market</span></a>
       <button
         type="button"
         id="moreBtn"
@@ -759,7 +555,6 @@
       </div>
       <a href="#phenology"><i data-lucide="calendar-days"></i>AI Phenology</a>
       <a href="#fields"><i data-lucide="map-pin"></i>Fields</a>
-      <button type="button" id="moreTheme"><i data-lucide="sun"></i>Switch theme</button>
     </dialog>
     <div id="toasts" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.ts"></script>

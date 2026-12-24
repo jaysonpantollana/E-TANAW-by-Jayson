@@ -22,9 +22,7 @@
 
 #market .desk {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: 0;
   min-width: 0;
   padding: var(--desk-pad);
 }
@@ -59,7 +57,6 @@
 }
 
 #market .desk-summary {
-  display: block;
   min-width: 0;
 }
 
@@ -263,9 +260,7 @@
 }
 
 #market .mk {
-  display: grid;
   grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr);
-  gap: var(--gap);
   align-items: start;
 }
 
@@ -292,9 +287,7 @@
 
 /* Output: KPI cluster first, then a two-up card bed. */
 #market #mkOut {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gap);
   align-content: start;
 }
 
@@ -413,9 +406,6 @@
 }
 
 @media (max-width: 33rem) {
-  #market #mkOut > .mkk {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   #market .desk-summary .quotes:not(:has(.quote + .quote)) .quote strong {
     font-size: 2rem;
   }
