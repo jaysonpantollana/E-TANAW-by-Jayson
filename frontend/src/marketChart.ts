@@ -4,6 +4,8 @@ import { $, escapeHtml } from "./dom";
 // key lets a fresh set of series reset the choice to the first one.
 let activeSeries = 0;
 let activeSeriesKey = "";
+let viewport: { start: number; count: number } | undefined;
+export function resetChartZoom() { viewport = undefined; }
 
 export type Point = { date: string; price: number };
 export type Series = { region: string; variety: string | null; points: Point[] };
@@ -51,19 +53,44 @@ export function renderChart(
   label: string,
 ) {
   const target = $("deskChart");
+  const fullSeries = series;
   const allDates = [...new Set(series.flatMap((s) => s.points.map((p) => p.date)))].sort();
   if (!allDates.length) return;
   const seriesKey = series.map(seriesName).join("|");
   if (seriesKey !== activeSeriesKey) {
     activeSeriesKey = seriesKey;
     activeSeries = 0;
+    resetChartZoom();
   }
   activeSeries = Math.min(Math.max(0, activeSeries), series.length - 1);
-  const active = series[activeSeries];
+  let active = series[activeSeries];
   if (!active.points.length) return;
   // PSA plots one series, so its axis, snapping and tooltip use only that
   // series' dates. Daily views keep the union so the series align.
-  const dates = monthly ? active.points.map((p) => p.date).sort() : allDates;
+  const fullDates = monthly ? active.points.map((p) => p.date).sort() : allDates;
+  const count = Math.min(viewport?.count ?? fullDates.length, fullDates.length);
+  const start = Math.min(viewport?.start ?? 0, fullDates.length - count);
+  const dates = fullDates.slice(start, start + count);
+  const from = dates[0];
+  const to = dates.at(-1)!;
+  series = fullSeries.map((s) => ({
+    ...s, points: s.points.filter((p) => p.date >= from && p.date <= to),
+  }));
+  active = series[activeSeries];
+  // Daily comparisons may have missing observations in the zoomed window.
+  const latestActive = active.points.at(-1) ?? series.flatMap((s) => s.points).at(-1)!;
+  const fullActive = fullSeries[activeSeries];
+  const candleData = sequences(fullActive.points, monthly).flatMap((run) =>
+    run.slice(1).map((point, i) => ({ date: point.date, open: run[i].price, close: point.price })),
+  ).filter((c) => c.date >= from && c.date <= to);
+  function zoom(factor: number, anchor: number) {
+    const nextCount = Math.min(fullDates.length, Math.max(Math.min(2, fullDates.length), Math.round(count * factor)));
+    if (nextCount === count) return;
+    const nextStart = Math.max(0, Math.min(fullDates.length - nextCount,
+      Math.round(start + (count - nextCount) * anchor)));
+    viewport = { start: nextStart, count: nextCount };
+    renderChart(fullSeries, money, monthly, label);
+  }
 
   const cs = getComputedStyle(target);
   const W = Math.max(200, target.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) || 760);
@@ -73,6 +100,7 @@ export function renderChart(
   const prices = monthly
     ? active.points.map((p) => p.price)
     : series.flatMap((s) => s.points.map((p) => p.price));
+  prices.push(...candleData.map((c) => c.open));
   const [min, max] = [Math.min(...prices), Math.max(...prices)];
   // Round ticks to familiar steps without rounding the underlying observations.
   const span = max - min || Math.max(0.04, min * 0.1);
@@ -85,7 +113,7 @@ export function renderChart(
   // Price scale sits on the right, like a trading terminal, so the plot keeps
   // its full width on phones.
   const L = 12;
-  const tagLabel = money.format(active.points.at(-1)!.price);
+  const tagLabel = money.format(latestActive.price);
   const R = Math.max(48, tagLabel.length * 7.2 + 18, ...tickLabels.map((v) => v.length * 7.2 + 18));
   const T = 16;
   const B = 34;
@@ -117,7 +145,7 @@ export function renderChart(
   const gridV = axisXs.map((px) => `<line x1="${px}" x2="${px}" y1="${T}" y2="${H - B}"/>`).join("");
   // The pinned price tag owns the right scale at its own height, so the tick
   // label it would cover is dropped rather than printed underneath it.
-  const lastPoint = active.points.at(-1)!;
+  const lastPoint = latestActive;
   const lastPrev = active.points.at(-2);
   const lastDir = !lastPrev || lastPoint.price >= lastPrev.price ? "up" : "down";
   const lastY = y(lastPoint.price);
@@ -144,6 +172,7 @@ export function renderChart(
   const plotted = monthly ? [active] : series;
   const lines = plotted
     .flatMap((s) => sequences(s.points, monthly).map((points) => ({ points, styleIndex: s.styleIndex })))
+    .filter((s) => s.points.length)
     .map((s) => {
       const i = s.styleIndex;
       const color = `var(--s${(i % 4) + 1})`;
@@ -183,20 +212,10 @@ export function renderChart(
   // screen-reader users even when candle mode hides them visually.
   // Build candles inside each contiguous run, like the lines: a multi-year gap
   // must not become one giant body whose open is a stale print.
-  const candleData =
-    active.points.length > 1
-      ? sequences(active.points, monthly).flatMap((run) =>
-          run.slice(1).map((point, i) => ({
-            date: point.date,
-            open: run[i].price,
-            close: point.price,
-          })),
-        )
-      : [];
-  const slot = dates.length > 1 ? (W - L - R) / (dates.length - 1) : 24;
-  // Never force the body wider than its slot: at a year of daily reports the
-  // 3px floor made every candle overlap its neighbour.
-  const body = Math.min(3.5, slot * 0.32);
+  const slot = dates.length > 1
+    ? Math.min(...dates.slice(1).map((date, i) => x(date) - x(dates[i])))
+    : 24;
+  const body = Math.min(22, slot * 0.65);
   const candles = `<g class="desk-candles">${candleData
     .map((c, i) => {
       // Keep a doji visible without pushing it below its real price.
@@ -227,7 +246,7 @@ export function renderChart(
 
   const hadFocus = document.activeElement === target.querySelector("svg");
   const previousDate = hadFocus ? target.querySelector("svg")?.dataset.date : null;
-  target.innerHTML = `${ohlc}<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(label)}. Use arrow keys to read each report." tabindex="0">
+  target.innerHTML = `${ohlc}<div class="desk-zoom" role="group" aria-label="Chart zoom"><button type="button" data-zoom="out" aria-label="Zoom out" ${count === fullDates.length ? "disabled" : ""}>?</button><button type="button" data-zoom="in" aria-label="Zoom in" ${count <= 2 ? "disabled" : ""}>+</button><button type="button" data-zoom="reset" ${count === fullDates.length ? "disabled" : ""}>Reset zoom</button></div><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(label)}. Use arrow keys to read each report. Scroll to zoom." tabindex="0">
       <g aria-hidden="true"><g class="desk-grid">${grid}${gridV}</g>${axisDates}<line class="desk-axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${area}${lines}${candles}${lastLine}${lastTag}</g>
       <g class="desk-cursor" hidden><line y1="${T}" y2="${H - B}"/><g class="desk-dots"></g></g>
     </svg><div class="desk-tip" hidden aria-hidden="true"></div><p id="deskReadout" class="desk-sr" aria-live="polite"></p><ul class="desk-legend">${legend}</ul>`;
@@ -239,7 +258,8 @@ export function renderChart(
   target.querySelectorAll<HTMLButtonElement>(".desk-filter").forEach((button) => {
     button.addEventListener("click", () => {
       activeSeries = Number(button.dataset.series);
-      renderChart(series, money, monthly, label);
+      resetChartZoom();
+      renderChart(fullSeries, money, monthly, label);
       target
         .querySelector<HTMLButtonElement>(`.desk-filter[data-series="${activeSeries}"]`)
         ?.focus({ preventScroll: true });
@@ -338,6 +358,22 @@ export function renderChart(
     show(nearest(vx));
   };
 
+  target.querySelectorAll<HTMLButtonElement>("[data-zoom]").forEach((button) => {
+    button.onclick = () => {
+      if (button.dataset.zoom === "reset") {
+        resetChartZoom();
+        renderChart(fullSeries, money, monthly, label);
+      } else zoom(button.dataset.zoom === "in" ? 0.7 : 1.45, 0.5);
+      target.querySelector<HTMLButtonElement>(`[data-zoom="${button.dataset.zoom}"]`)?.focus({ preventScroll: true });
+    };
+  });
+  svg.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    const vx = (event.clientX - rect.left) / rect.width * W;
+    const anchor = count > 1 ? nearest(vx) / (count - 1) : 0.5;
+    zoom(event.deltaY < 0 ? 0.8 : 1.3, anchor);
+  }, { passive: false });
   let hideTimer = 0;
   svg.addEventListener("pointermove", (event) => move(event.clientX));
   svg.addEventListener("pointerdown", (event) => {

@@ -1125,7 +1125,7 @@ dialog .btnrow {
 }
 @media print {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
     --surface: white;
     --bg: white;
     --ink: #1a1a18;

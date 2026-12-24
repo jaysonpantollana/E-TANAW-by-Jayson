@@ -1,6 +1,6 @@
 import { $, $$, escapeHtml } from "./dom";
 import { rollAll } from "./countUp";
-import { dateLabel, seriesName, renderChart, type Point, type Series } from "./marketChart";
+import { dateLabel, seriesName, renderChart, resetChartZoom, type Point, type Series } from "./marketChart";
 import { marketFeed } from "./marketFeed";
 import "./marketDesk.css";
 
@@ -58,7 +58,7 @@ const historyFeeds = new Map<string, ReturnType<typeof marketFeed>>();
 const peso = currencyFormat("PHP");
 let retail: PriceReport | undefined;
 let retailStale = false;
-let range = 30;
+let range = 0;
 let lastWidth = 0;
 let monthly = false;
 
@@ -251,6 +251,7 @@ function renderRanges() {
   for (const button of buttons)
     button.onclick = () => {
       range = Number(button.dataset.days);
+      resetChartZoom();
       for (const b of buttons) b.setAttribute("aria-pressed", String(b === button));
       renderPlot();
     };
@@ -368,7 +369,8 @@ function renderDesk() {
 
 function switchSource() {
   monthly = source.value === "psa";
-  range = monthly ? 365 : source.value === "da" ? 30 : 0;
+  range = 0;
+  resetChartZoom();
   market.replaceChildren();
   showSource();
   renderRanges();
@@ -383,7 +385,7 @@ export function showMarketDesk() {
 }
 
 source.onchange = switchSource;
-market.onchange = renderDesk;
+market.onchange = () => { resetChartZoom(); renderDesk(); };
 // Force the feeds past their cache window so "Refresh" always asks the server
 // for the newest report and history it holds.
 $("deskRefresh").onclick = () => {
