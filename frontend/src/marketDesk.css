@@ -91,9 +91,9 @@
   /* The plot is a frosted instrument pane that follows the app theme:
      mostly-opaque matte surface over a heavy blur, matching the twin
      toolbar and field picker, so only a diffused wash of the card shows. */
-  --chart-surface-top: color-mix(in srgb, var(--surface) 82%, transparent);
-  --chart-surface: color-mix(in srgb, var(--surface) 72%, transparent);
-  --chart-grid: color-mix(in srgb, var(--ink) 9%, transparent);
+  --chart-surface-top: color-mix(in srgb, var(--surface) 78%, transparent);
+  --chart-surface: color-mix(in srgb, var(--surface) 64%, transparent);
+  --chart-grid: color-mix(in srgb, var(--ink) 7%, transparent);
   --chart-axis: var(--muted);
   --chart-up: #16a34a;
   --chart-down: #ef4444;
@@ -105,8 +105,9 @@
   background: linear-gradient(180deg, var(--chart-surface-top), var(--chart-surface));
   box-shadow:
     inset 0 1px 0 var(--glass-hi),
-    0 12px 32px -28px #00000059;
-  -webkit-backdrop-filter: blur(30px) saturate(145%);
+    inset 0 -1px 0 color-mix(in srgb, var(--ink) 5%, transparent),
+    0 14px 36px -26px #00000059;
+  -webkit-backdrop-filter: blur(38px) saturate(145%);
   backdrop-filter: blur(30px) saturate(145%);
 }
 .desk-chart::before {
@@ -143,7 +144,7 @@
 }
 .desk-line {
   fill: none;
-  stroke-width: 1.8;
+  stroke-width: 1.2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -195,7 +196,7 @@
    Stroke only: a transform here would fight the grow-in animation fill. */
 .desk-candle.is-hovered rect {
   stroke: var(--ink);
-  stroke-width: 1.5;
+  stroke-width: 0.8;
 }
 .desk-last.up rect {
   fill: var(--chart-up);

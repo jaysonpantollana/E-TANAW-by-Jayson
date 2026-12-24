@@ -17,7 +17,7 @@ const peso = new Intl.NumberFormat("en-PH", {
 function spark(series: Series) {
   const points = series.points.slice(-45);
   const W = 600;
-  const H = 128;
+  const H = 104;
   const L = 8;
   const R = 66;
   const T = 12;
@@ -29,13 +29,14 @@ function spark(series: Series) {
   const x = (i: number) => L + (points.length <= 1 ? 0 : (i / (points.length - 1)) * (W - L - R));
   const y = (v: number) => T + ((max - v) / (max - min)) * (H - T - B);
   const slot = points.length > 1 ? (W - L - R) / (points.length - 1) : 20;
-  const body = Math.max(2.5, Math.min(10, slot * 0.55));
+  const body = Math.min(3.5, slot * 0.32);
   const candles = points
     .slice(1)
     .map((p, i) => {
       const open = points[i].price;
-      const top = Math.min(y(open), y(p.price));
-      const height = Math.max(1.2, Math.abs(y(p.price) - y(open)));
+      const raw = Math.abs(y(p.price) - y(open));
+      const height = Math.max(1.2, raw);
+      const top = Math.min(y(open), y(p.price)) - (height - raw) / 2;
       // Wrap each candle in a group with a staggered grow-in delay, matching
       // the Market chart candle animation.
       const dir = p.price >= open ? "up" : "down";

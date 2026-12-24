@@ -67,7 +67,7 @@ export function renderChart(
 
   const cs = getComputedStyle(target);
   const W = Math.max(200, target.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) || 760);
-  const H = Math.round(Math.min(340, Math.max(232, W * 0.34)));
+  const H = Math.round(Math.min(280, Math.max(210, W * 0.29)));
   // PSA (monthly) draws one series at a time, so scale to the selection and fill
   // the plot. Daily views compare every series, so they share one scale.
   const prices = monthly
@@ -158,10 +158,10 @@ export function renderChart(
           ? s.points
               .map(
                 (p) =>
-                  `<circle class="desk-dot" cx="${x(p.date)}" cy="${y(p.price)}" r="3.2" style="fill:${color}"/>`,
+                  `<circle class="desk-dot" cx="${x(p.date)}" cy="${y(p.price)}" r="2.4" style="fill:${color}"/>`,
               )
               .join("")
-          : `<circle class="desk-dot" cx="${x(s.points.at(-1)!.date)}" cy="${y(s.points.at(-1)!.price)}" r="4" style="fill:${color}"/>`;
+          : `<circle class="desk-dot" cx="${x(s.points.at(-1)!.date)}" cy="${y(s.points.at(-1)!.price)}" r="3" style="fill:${color}"/>`;
       return (
         `<polyline class="desk-line" points="${s.points.map((p) => `${x(p.date)},${y(p.price)}`).join(" ")}" style="${lineStyle(i)}"/>` +
         dots
@@ -196,7 +196,7 @@ export function renderChart(
   const slot = dates.length > 1 ? (W - L - R) / (dates.length - 1) : 24;
   // Never force the body wider than its slot: at a year of daily reports the
   // 3px floor made every candle overlap its neighbour.
-  const body = Math.max(1, Math.min(10, slot * 0.6));
+  const body = Math.min(3.5, slot * 0.32);
   const candles = `<g class="desk-candles">${candleData
     .map((c, i) => {
       // Keep a doji visible without pushing it below its real price.

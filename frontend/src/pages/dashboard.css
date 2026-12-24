@@ -511,8 +511,8 @@
   --chart-on-tag: #07130c;
   /* Frosted instrument pane, matching the Market & ROI chart pane:
      mostly-opaque matte surface over a heavy blur. */
-  --chart-surface-top: color-mix(in srgb, var(--surface) 82%, transparent);
-  --chart-surface: color-mix(in srgb, var(--surface) 72%, transparent);
+  --chart-surface-top: color-mix(in srgb, var(--surface) 78%, transparent);
+  --chart-surface: color-mix(in srgb, var(--surface) 64%, transparent);
   padding: 1rem;
   border-radius: 1rem;
   border: 1px solid var(--glass-line);
@@ -521,8 +521,9 @@
   background: linear-gradient(180deg, var(--chart-surface-top), var(--chart-surface));
   box-shadow:
     inset 0 1px 0 var(--glass-hi),
-    0 12px 32px -28px #00000059;
-  -webkit-backdrop-filter: blur(30px) saturate(145%);
+    inset 0 -1px 0 color-mix(in srgb, var(--ink) 5%, transparent),
+    0 14px 36px -26px #00000059;
+  -webkit-backdrop-filter: blur(38px) saturate(145%);
   backdrop-filter: blur(30px) saturate(145%);
 }
 #dashboard .price-pulse .pp-head {
