@@ -660,8 +660,8 @@ figure.readings-live .reading {
   left: 3%;
   top: -7%;
   --reading-delay: 90ms;
-  --anchor: 56%;
-  --lead: 7em;
+  --anchor: 68%;
+  --lead: 8.5em;
   --signal: #207dd1;
   --wash: #e6f3ff;
 }
@@ -670,7 +670,7 @@ figure.readings-live .reading {
   top: -11%;
   --reading-delay: 180ms;
   --anchor: 25%;
-  --lead: 8em;
+  --lead: 9.5em;
   --signal: #16844e;
   --wash: #e2f5e8;
 }
@@ -1096,7 +1096,7 @@ footer p + p {
     font-size: 1.4em;
   }
   .water {
-    --lead: 3.3em;
+    --lead: 4.75em;
   }
   .grade {
     --lead: 4.8em;

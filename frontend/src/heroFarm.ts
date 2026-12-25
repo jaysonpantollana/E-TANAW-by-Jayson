@@ -28,8 +28,8 @@
   async function load() {
     if (started || home!.hidden) return;
     started = true;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let playIntro = !reduced;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let playIntro = !reduced.matches;
     try { playIntro &&= !sessionStorage.getItem("pinetwin-intro"); } catch { /* private browsing */ }
     let overlay: HTMLElement | undefined;
     let readyToDock: (() => void) | undefined;
@@ -61,6 +61,12 @@
       // A slow model download must not hold the homepage hostage.
       loadDeadline = window.setTimeout(finish, 3500);
     }
+    reduced.addEventListener("change", () => {
+      if (reduced.matches) {
+        finishIntro?.();
+        pauseAmbient?.();
+      } else resumeAmbient?.();
+    });
     try {
       const [THREE, { GLTFLoader }] = await Promise.all([
         import("three"), import("three/addons/loaders/GLTFLoader.js"),
@@ -69,73 +75,47 @@
       renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
       renderer.setClearColor(0, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      const { scene, cameras } = await new GLTFLoader().loadAsync("/pineapple-farm.glb");
-      const camera = cameras[0] as import("three").OrthographicCamera;
-      if (!camera?.isOrthographicCamera) throw new Error("Missing farm reference camera");
-      camera.updateMatrixWorld();
-      const originalPosition = camera.position.clone();
-      const originalQuaternion = camera.quaternion.clone();
-      const direction = new THREE.Vector3(0, 0, -1).applyQuaternion(originalQuaternion);
-      const focus = originalPosition.clone().addScaledVector(direction, 60);
-      const referenceAspect = Math.abs((camera.right - camera.left) / (camera.top - camera.bottom));
-      // The source camera frames the unrotated terrain edge-to-edge. Leave a
-      // small breathing room so the sway never clips a corner.
-      const swaySafety = 0.95;
-      let fittedZoom = 1;
-      const sprouts: Array<{ influences: number[]; index: number }> = [];
-      const fruits: Array<{ influences: number[]; index: number }> = [];
-      scene.traverse((object) => {
-        const mesh = object as import("three").Mesh;
-        if (mesh.isMesh && mesh.morphTargetInfluences?.length) {
-          const dictionary = mesh.morphTargetDictionary ?? {};
-          if (dictionary.Sprout !== undefined) {
-            sprouts.push({ influences: mesh.morphTargetInfluences, index: dictionary.Sprout });
-          }
-          if (dictionary.FruitGrow !== undefined) {
-            fruits.push({ influences: mesh.morphTargetInfluences, index: dictionary.FruitGrow });
-          }
-        }
-      });
-      const setMorph = (targets: Array<{ influences: number[]; index: number }>, amount: number) => {
-        targets.forEach(({ influences, index }) => { influences[index] = amount; });
-      };
-      const setSprouts = (amount: number) => setMorph(sprouts, amount);
-      const setFruits = (amount: number) => setMorph(fruits, amount);
+      const { scene: farm, animations } = await new GLTFLoader().loadAsync("/pineapple_farm_realistic.glb");
+      // The outer trunks in the export extend past the edges of the soil.
+      farm.getObjectByName("Trees")?.scale.set(0.86, 1, 1);
+      farm.getObjectByName("Palms")?.scale.set(0.93, 1, 1);
+      const scene = new THREE.Scene();
+      // The 3:2 frame fits the 29-unit plantation at both ends of the turn.
+      const camera = new THREE.OrthographicCamera(-15, 15, 10, -10, 0.1, 100);
+      camera.position.set(0, 30, 40);
+      camera.lookAt(0, 0, 0);
+      const sun = new THREE.DirectionalLight(0xfff4dd, 3.1);
+      sun.position.set(-12, 20, 10);
+      scene.add(farm, sun, new THREE.HemisphereLight(0xeaf4ff, 0xb4a88c, 1.55));
       const canvas = renderer.domElement;
       canvas.setAttribute("aria-label", "Three-dimensional pineapple farm with crop rows, palms and a shed");
       canvas.setAttribute("role", "img");
-      const render = () => renderer.render(scene, camera);
-      const baseSceneRotation = scene.rotation.z;
-      const swayPeriod = 5000;
-      const swayAmplitude = 0.035;
-      const easeSway = (value: number) => value * value * (3 - 2 * value);
+      const swayPeriod = 10_000;
+      const swayAmplitude = THREE.MathUtils.degToRad(14);
+      const rotationAt = (ms: number) => -swayAmplitude * Math.sin(2 * Math.PI * ms / swayPeriod);
       const readings = figure ? Array.from(figure.querySelectorAll<HTMLElement>(".reading")) : [];
-      let readingAnchors: Array<{ reading: HTMLElement; x: number; y: number; centerX: number; centerY: number }> = [];
+      let readingAnchors: Array<{ reading: HTMLElement; x: number; y: number }> = [];
       const refreshReadingAnchors = () => {
         if (!figure) return;
         const centerX = host!.offsetLeft + host!.offsetWidth / 2;
         const centerY = host!.offsetTop + host!.offsetHeight / 2;
-        readingAnchors = readings.map((reading) => {
-          return {
-            reading,
-            x: reading.offsetLeft + reading.offsetWidth / 2,
-            y: reading.offsetTop + reading.offsetHeight / 2,
-            centerX,
-            centerY,
-          };
-        });
+        readingAnchors = readings.map((reading) => ({
+          reading,
+          x: reading.offsetLeft + reading.offsetWidth / 2 - centerX,
+          y: reading.offsetTop + reading.offsetHeight / 2 - centerY,
+        }));
       };
-      const setReadingSway = (sway: number) => {
-        const angle = -sway;
+      const render = () => {
+        // Keep the links easy to click as the farm turns beneath them.
+        const angle = -farm.rotation.y * 0.15;
         const sin = Math.sin(angle);
         const cos = Math.cos(angle);
-        readingAnchors.forEach(({ reading, x, y, centerX, centerY }) => {
-          const relativeX = x - centerX;
-          const relativeY = y - centerY;
-          const rotatedX = relativeX * cos - relativeY * sin + centerX;
-          const rotatedY = relativeX * sin + relativeY * cos + centerY;
+        readingAnchors.forEach(({ reading, x, y }) => {
+          const rotatedX = x * cos - y * sin;
+          const rotatedY = x * sin + y * cos;
           reading.style.setProperty("translate", `${rotatedX - x}px ${rotatedY - y}px`);
         });
+        renderer.render(scene, camera);
       };
       let ambientFrame = 0;
       let ambientRunning = false;
@@ -147,7 +127,7 @@
         cancelAnimationFrame(ambientFrame);
       };
       resumeAmbient = () => {
-        if (reduced || ambientRunning || home!.hidden || !heroVisible) return;
+        if (reduced.matches || overlay || ambientRunning || home!.hidden || !heroVisible) return;
         ambientRunning = true;
         ambientStarted = performance.now();
         const turn = (now: number) => {
@@ -155,63 +135,39 @@
             pauseAmbient?.();
             return;
           }
-          // One five-second cycle starts at neutral, eases left, travels all
-          // the way right, and settles back at the original rotation.
-          const phase = ((ambientElapsed + now - ambientStarted) % swayPeriod) / swayPeriod;
-          const sway = phase < 0.25
-            ? -swayAmplitude * easeSway(phase / 0.25)
-            : phase < 0.75
-              ? -swayAmplitude + swayAmplitude * 2 * easeSway((phase - 0.25) / 0.5)
-              : swayAmplitude * (1 - easeSway((phase - 0.75) / 0.25));
-          scene.rotation.z = baseSceneRotation + sway;
-          setReadingSway(sway);
+          farm.rotation.y = rotationAt(ambientElapsed + now - ambientStarted);
           render();
           ambientFrame = requestAnimationFrame(turn);
         };
         ambientFrame = requestAnimationFrame(turn);
       };
-      function pose(offset: number, zoom: number) {
-        camera.position.copy(originalPosition).add(new THREE.Vector3(offset, 0, 0));
-        if (Math.abs(offset) > 0.0001) camera.lookAt(focus);
-        else camera.quaternion.copy(originalQuaternion);
-        camera.zoom = zoom;
-        camera.updateProjectionMatrix();
-        render();
-      }
-      function fit() {
-        const { width, height } = host!.getBoundingClientRect();
-        if (width && height) {
-          renderer.setSize(width, height, false);
-          // The GLB camera is 3:2. Reduce zoom in narrow/square hosts so the
-          // full plantation remains visible instead of cropping its sides.
-          fittedZoom = Math.min(1, (width / height) / referenceAspect) * swaySafety;
-          pose(0, fittedZoom);
-        }
-      }
       function dock() {
-        setSprouts(0);
-        setFruits(0);
+        camera.zoom = 1;
+        camera.updateProjectionMatrix();
         canvas.classList.remove("farm-intro-canvas");
         canvas.removeAttribute("style");
         host!.append(canvas);
         host!.classList.add("model-ready");
         host!.closest("figure")?.classList.add("readings-live");
-        fit();
-        refreshReadingAnchors();
-        setReadingSway(0);
-        const resizeObserver = new ResizeObserver(() => {
-          fit();
+        const size = new THREE.Vector2();
+        const resizeObserver = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+          if (!width || !height || (size.x === width && size.y === height)) return;
+          size.set(width, height);
+          renderer.setSize(width, height, false);
           refreshReadingAnchors();
+          render();
+          resumeAmbient?.();
         });
         resizeObserver.observe(host!);
-        // The plantation sway is deliberately independent of pointer hover.
-        // Keeping the camera fixed lets the five-second cycle remain visible
-        // even when the pointer is over the model or moving across the page.
-        resumeAmbient?.();
       }
       if (!overlay || home!.hidden) { dock(); return; }
       clearTimeout(loadDeadline);
-      readyToDock = dock;
+      const mixer = new THREE.AnimationMixer(farm);
+      for (const clip of animations) mixer.clipAction(clip).setLoop(THREE.LoopOnce, 1).play();
+      readyToDock = () => {
+        mixer.stopAllAction();
+        dock();
+      };
       const introOverlay = overlay;
       document.body.append(canvas);
       const width = Math.min(innerWidth * 0.88, innerHeight * 1.05, 1160);
@@ -224,11 +180,14 @@
       const begin = performance.now();
       const ease = (t: number) => t * t * (3 - 2 * t);
       function tick(now: number) {
-        const elapsed = now - begin;
+        const elapsed = Math.max(0, now - begin);
         const opening = ease(Math.min(1, elapsed / 3400));
-        setSprouts(1 - ease(Math.min(1, elapsed / 2200)));
-        setFruits(1 - ease(Math.min(1, Math.max(0, elapsed - 650) / 2200)));
-        pose(-1.4 * (1 - opening), 0.82 + 0.18 * opening);
+        mixer.setTime(elapsed / 1000);
+        ambientElapsed = elapsed;
+        farm.rotation.y = rotationAt(elapsed);
+        camera.zoom = 0.82 + 0.18 * opening;
+        camera.updateProjectionMatrix();
+        render();
         if (elapsed >= 3400) {
           introOverlay.classList.add("morphing");
           const t = ease(Math.min(1, (elapsed - 3400) / 1600));

@@ -455,19 +455,29 @@ test("farm intro transitions the live model into the homepage and plays once per
   await expect(page.locator(".farm-intro")).toHaveCount(0);
 });
 
-test("hero sway runs without hover and pauses off-screen or off-route", async ({ page }) => {
+test("the farm rotates left and right without hover and pauses off-screen or off-route", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => sessionStorage.setItem("pinetwin-intro", "1"));
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
   await page.goto("/");
-  await expect(page.locator("#heroFarm.model-ready canvas")).toBeVisible({ timeout: 20_000 });
+  const farm = page.locator("#heroFarm.model-ready canvas");
+  await expect(farm).toBeVisible({ timeout: 20_000 });
+
+  // Sample the crop rows, clear of the moving labels.
+  const { x, y, width, height } = (await farm.boundingBox())!;
+  const rows = () => page.screenshot({ clip: { x: x + width * 0.4, y: y + height * 0.4, width: 100, height: 100 } });
+  await page.clock.fastForward(2500);
+  const left = await rows();
+  await page.clock.fastForward(5000);
+  expect((await rows()).equals(left)).toBe(false);
+  await page.clock.fastForward(5000);
+  expect((await rows()).equals(left)).toBe(true);
+  await page.clock.resume();
 
   const tagTranslation = () =>
     page.locator("figure.readings-live .reading").first().evaluate((element) => (element as HTMLElement).style.translate);
-  await expect.poll(tagTranslation, { timeout: 5_000 }).not.toBe("0px 0px");
-  const moving = await tagTranslation();
-  await page.waitForTimeout(350);
-  expect(await tagTranslation()).not.toBe(moving);
 
   await page.locator('#nav .links a[href="#dashboard"]').click();
   await expect(page.locator("#dashboard")).toBeVisible();
